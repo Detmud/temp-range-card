@@ -1,4 +1,4 @@
-const VERSION = '0.4.0-beta.1';
+const VERSION = '0.4.0-beta.2';
 
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#c2255c', '#e87ba4', '#6250d6',
   '#70adfb', '#b45004', '#0f8b8d', '#9b59b6', '#898781'];
@@ -50,6 +50,7 @@ const FORM_SCHEMA = [
   ] },
   { type: 'grid', name: '', schema: [
     { name: 'frame', default: true, selector: { boolean: {} } },
+    { name: 'show_chart', default: true, selector: { boolean: {} } },
     { name: 'show_scale', default: true, selector: { boolean: {} } },
   ] },
   { type: 'grid', name: '', schema: [
@@ -84,13 +85,14 @@ const FORM_SCHEMA = [
 ];
 const FORM_LABELS = {
   entities: 'Temperature sensors', title: 'Title', icon: 'Icon', hours: 'Window', decimals: 'Decimals',
-  frame: 'Card frame', show_scale: 'Scale row', scale_min: 'Scale min', scale_max: 'Scale max',
+  frame: 'Card frame', show_chart: 'Chart', show_scale: 'Scale row', scale_min: 'Scale min', scale_max: 'Scale max',
   name_width: 'Name column', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height',
   humidity: 'Humidity', humidity_scale_min: 'Humidity scale min', humidity_scale_max: 'Humidity scale max',
 };
 const FORM_HELPERS = {
   entities: 'Drag to reorder. Each sensor: name, colour, optional min/max sensors.',
   frame: 'Turn off inside a section that has its own background.',
+  show_chart: 'Off: rows only, without the colour swatches.',
   scale_min: 'Empty: from the data.',
   height: 'Empty: the chart picks its own. 4 section rows = 248 px.',
   humidity: 'A humidity bar under each temperature bar, and a °C / % switch for the chart. Sensors come from the same device unless set per sensor.',
@@ -160,6 +162,9 @@ class TempRangeCard extends HTMLElement {
         if ((config.entities || []).some((e) => typeof e === 'string')) {
           throw new Error('The visual editor needs each sensor as "- entity: sensor.x" instead of "- sensor.x"');
         }
+        if (config.chart === false) {
+          throw new Error('The visual editor needs "show_chart: false" instead of "chart: false"');
+        }
       },
       computeLabel: (schema) => FORM_LABELS[schema.name],
       computeHelper: (schema) => FORM_HELPERS[schema.name],
@@ -186,6 +191,7 @@ class TempRangeCard extends HTMLElement {
       return o;
     });
     this._config = { hours: 24, chart: true, show_scale: true, decimals: 1, name_width: 100, humidity: true, ...config };
+    this._config.chartOn = config.chart !== false && config.show_chart !== false;
     this._token += 1;
     this._stats = {};
     this._fetchedAt = 0;
@@ -204,7 +210,7 @@ class TempRangeCard extends HTMLElement {
     this._resolveHumidity(hass);
     const chart = this._charts[this._mode];
     if (chart) chart.hass = hass;
-    else if (this._config.chart && !this._chartPending[this._mode]) this._makeChart(this._mode);
+    else if (this._config.chartOn && !this._chartPending[this._mode]) this._makeChart(this._mode);
     this._update(false);
   }
 
@@ -218,7 +224,7 @@ class TempRangeCard extends HTMLElement {
 
   getCardSize() {
     const per = this._rows?.some((r) => r.hum) ? 0.9 : 0.7;
-    return (this._config?.chart ? 5 : 0) + Math.ceil((this._rows?.length || 0) * per) + 1;
+    return (this._config?.chartOn ? 5 : 0) + Math.ceil((this._rows?.length || 0) * per) + 1;
   }
 
   getGridOptions() {
@@ -454,7 +460,7 @@ class TempRangeCard extends HTMLElement {
         bars = `<div class="bars">${bar}${hbar}</div>`;
       }
       return `<div class="row" data-entity="${esc(r.entity)}">`
-        + `<div class="name" title="${esc(name)}">${c.chart ? `<span class="sw" style="background:${esc(r.color)}"></span>` : ''}${esc(name)}</div>`
+        + `<div class="name" title="${esc(name)}">${c.chartOn ? `<span class="sw" style="background:${esc(r.color)}"></span>` : ''}${esc(name)}</div>`
         + `<div class="mn">${fmt(mn)}</div>${bars}`
         + `<div class="mx">${fmt(mx)}</div><div class="now">${nowCell}</div></div>`;
     }).join('');
@@ -463,7 +469,7 @@ class TempRangeCard extends HTMLElement {
       if (H) html += `<div class="axis haxis">${H.labels(' %')}</div>`;
     }
     this._rowsEl.classList.toggle('hum', !!H);
-    this._modeEl.classList.toggle('on', !!(c.chart && H));
+    this._modeEl.classList.toggle('on', !!(c.chartOn && H));
     this._modeEl.querySelector('[data-mode="temp"]').textContent = unit && unit !== '%' ? unit : '°C';
     if (html !== this._html) {
       this._html = html;

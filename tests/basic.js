@@ -35,6 +35,9 @@ const hass = { states, callWS: async (m) => { ws.push(m); return m.statistic_id 
   console.log('F row:', c2.shadowRoot.querySelector('.row').textContent, 'units:', JSON.stringify(ws.at(-1).units), 'chart:', !!c2.shadowRoot.querySelector('.fakechart'));
   console.log('F grad:', c2.shadowRoot.querySelector('.seg').style.background.slice(0, 90));
   console.log('chart:false -> swatches:', c2.shadowRoot.querySelectorAll('.sw').length, '(expect 0) | chart on -> swatches:', root.querySelectorAll('.sw').length, '(expect 4)');
+  const c3 = w.document.createElement('temp-range-card'); w.document.body.appendChild(c3);
+  c3.setConfig({ show_chart: false, chart: { min_y_axis: 18 }, entities: ['sensor.a'] }); c3.hass = hass; await new Promise((r) => setTimeout(r, 50));
+  console.log('show_chart:false -> chart:', !!c3.shadowRoot.querySelector('.fakechart'), 'swatches:', c3.shadowRoot.querySelectorAll('.sw').length, '(expect false 0)');
   console.log('F axis:', [...c2.shadowRoot.querySelectorAll('.axis span')].map((s) => s.textContent).join(' '));
   process.exit(0);
 })();

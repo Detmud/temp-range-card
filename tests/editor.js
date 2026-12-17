@@ -10,6 +10,8 @@ const walk = (s) => s.forEach((x) => { if (x.name) names.push(x.name); if (x.sch
 walk(f.schema);
 console.log('fields:', names.join(', '));
 try { f.assertConfig({ entities: [{ entity: 'sensor.a', name: 'A', color: '#123456', min_entity: 'sensor.b' }], chart: { height: 248 } }); console.log('objects: accepted'); } catch (e) { console.log('FAIL objects rejected', e.message); }
+try { f.assertConfig({ entities: [{ entity: 'sensor.a' }], chart: false }); console.log('FAIL chart:false accepted'); } catch (e) { console.log('chart:false: rejected ->', e.message); }
+try { f.assertConfig({ entities: [{ entity: 'sensor.a' }], chart: true, show_chart: false }); console.log('chart:true + show_chart:false: accepted'); } catch (e) { console.log('FAIL', e.message); }
 try { f.assertConfig({ entities: ['sensor.a'] }); console.log('FAIL plain ids accepted'); } catch (e) { console.log('plain ids: rejected ->', e.message); }
 console.log('entity fields:', Object.keys(f.schema[0].selector.object.fields).join(', '), '| label_field', f.schema[0].selector.object.label_field);
 console.log('stub:', JSON.stringify(C.getStubConfig({ states: { 'sensor.t': { attributes: { device_class: 'temperature', state_class: 'measurement' } } } })));

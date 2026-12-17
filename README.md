@@ -62,7 +62,8 @@ Or add the card from the card picker and use the visual editor: a sortable senso
 | `title`, `icon` | – | card header |
 | `hours` | `24` | window for min/max and the chart |
 | `frame` | `true` | `false` drops the card's background, border and padding |
-| `chart` | `true` | `false` hides it, and with it the colour swatches (they are its legend). An object is passed to the built-in [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/) (`min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …), plus `height` (px or CSS length; default: the chart picks its own). `type` and `entities` come from the card |
+| `show_chart` | `true` | `false` hides the chart, and with it the colour swatches (they are its legend) |
+| `chart` | – | An object is passed to the built-in [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/) (`min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …), plus `height` (px or CSS length; default: the chart picks its own). `type` and `entities` come from the card |
 | `show_scale` | `true` | scale row under the bars |
 | `scale_min`, `scale_max` | auto | fixed scale; auto = floor(lowest min) … ceil(highest max), ticks every 1/2/5/10° by span |
 | `stops` | see below | segment colours `[[temperature, '#hex'], …]`, interpolated |
@@ -182,7 +183,7 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - **Values differ by 0.1 from a Statistics helper.** The card reads 5-minute statistics and rounds to `decimals`; helpers round when they store.
 - **No humidity bar.** The humidity sensor is not on the temperature sensor's device: set `humidity_entity`. It also needs `state_class: measurement`.
 - **A humidity bar where none belongs** (e.g. a floor-heating thermostat that reports humidity): `humidity: false` on that row.
-- **The visual editor says the config is not supported.** The sensors are listed as bare ids (`- sensor.x`); write them as `- entity: sensor.x`.
+- **The visual editor says the config is not supported.** The sensors are listed as bare ids (`- sensor.x`); write them as `- entity: sensor.x`. Or the card has `chart: false` (still fine in YAML); the editor needs `show_chart: false`.
 
 ## How it works
 

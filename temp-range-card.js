@@ -1,4 +1,4 @@
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#c2255c', '#e87ba4', '#6250d6',
   '#70adfb', '#b45004', '#0f8b8d', '#9b59b6', '#898781'];
@@ -29,7 +29,16 @@ const tickStep = (span) => (span <= 6 ? 1 : span <= 12 ? 2 : span <= 30 ? 5 : 10
 
 const num_box = (extra = {}) => ({ number: { mode: 'box', ...extra } });
 const FORM_SCHEMA = [
-  { name: 'entities', required: true, selector: { entity: { multiple: true, filter: { domain: 'sensor', device_class: 'temperature' } } } },
+  { name: 'entities', required: true, selector: { object: {
+    multiple: true, reorder: true, label_field: 'entity', description_field: 'name',
+    fields: {
+      entity: { label: 'Sensor', required: true, selector: { entity: { filter: { domain: 'sensor', device_class: 'temperature' } } } },
+      name: { label: 'Name', selector: { text: {} } },
+      color: { label: 'Colour', description: 'Hex, e.g. #2a78d6. Empty: built-in palette.', selector: { text: {} } },
+      min_entity: { label: 'Min sensor', description: 'Optional: min from this sensor instead of the statistics.', selector: { entity: { filter: { domain: 'sensor' } } } },
+      max_entity: { label: 'Max sensor', description: 'Optional: max from this sensor instead of the statistics.', selector: { entity: { filter: { domain: 'sensor' } } } },
+    },
+  } } },
   { type: 'grid', name: '', schema: [{ name: 'title', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] },
   { type: 'grid', name: '', schema: [
     { name: 'hours', default: 24, selector: num_box({ min: 1, max: 240, unit_of_measurement: 'h' }) },
@@ -61,7 +70,7 @@ const FORM_LABELS = {
   name_width: 'Name column', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height',
 };
 const FORM_HELPERS = {
-  entities: 'Per-sensor name, colour or min/max sensors: use the YAML editor.',
+  entities: 'Drag to reorder. Each sensor: name, colour, optional min/max sensors.',
   frame: 'Turn off inside a section that has its own background.',
   scale_min: 'Empty: from the data.',
   height: 'Empty: the chart picks its own. 4 section rows = 248 px.',
@@ -107,8 +116,8 @@ class TempRangeCard extends HTMLElement {
     return {
       schema: FORM_SCHEMA,
       assertConfig: (config) => {
-        if ((config.entities || []).some((e) => typeof e !== 'string')) {
-          throw new Error('Entities with options (name, color, min_entity, max_entity) are edited in YAML');
+        if ((config.entities || []).some((e) => typeof e === 'string')) {
+          throw new Error('The visual editor needs each sensor as "- entity: sensor.x" instead of "- sensor.x"');
         }
       },
       computeLabel: (schema) => FORM_LABELS[schema.name],
@@ -121,7 +130,7 @@ class TempRangeCard extends HTMLElement {
       const a = hass.states[id].attributes;
       return id.startsWith('sensor.') && a.device_class === 'temperature' && a.state_class === 'measurement';
     }).slice(0, 3);
-    return { entities: ids.length ? ids : ['sensor.temperature'] };
+    return { entities: (ids.length ? ids : ['sensor.temperature']).map((entity) => ({ entity })) };
   }
 
   setConfig(config) {

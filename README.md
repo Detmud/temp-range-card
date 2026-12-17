@@ -44,20 +44,20 @@ Copy `temp-range-card.js` to `/config/www/`, then add `/local/temp-range-card.js
 ```yaml
 type: custom:temp-range-card
 entities:
-  - sensor.living_room_temperature
-  - sensor.kitchen_temperature
-  - sensor.bedroom_temperature
+  - entity: sensor.living_room_temperature
+  - entity: sensor.kitchen_temperature
+  - entity: sensor.bedroom_temperature
 ```
 
 The sensors need `state_class: measurement`; most temperature sensors have it. Without it Home Assistant keeps no statistics, and the row shows `–` for min and max.
 
-The visual editor covers the card options and a plain list of sensors. Per-sensor names, colours and min/max sensors go into YAML.
+Or add the card from the card picker and use the visual editor: a sortable sensor list (name, colour, optional min/max sensors per sensor) plus the card and chart options. Short YAML with bare ids (`- sensor.x`) works too, but the visual editor needs the `- entity:` form.
 
 ## Options
 
 | option | default | |
 |---|---|---|
-| `entities` | required | entity ids or objects (below) |
+| `entities` | required | entity objects (below) or bare entity ids |
 | `title`, `icon` | – | card header |
 | `hours` | `24` | window for min/max and the chart |
 | `frame` | `true` | `false` drops the card's background, border and padding |
@@ -151,7 +151,7 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - **Min and max show `–`.** The sensor has no statistics: give it `state_class: measurement`, or set `min_entity`/`max_entity`. New sensors need a few minutes for their first 5-minute statistics.
 - **"Custom element doesn't exist: temp-range-card".** The browser still has the old resource list: reload, or reset the frontend cache in the Companion app.
 - **Values differ by 0.1 from a Statistics helper.** The card reads 5-minute statistics and rounds to `decimals`; helpers round when they store.
-- **The visual editor says the config is not supported.** The config uses entity objects; edit it in YAML.
+- **The visual editor says the config is not supported.** The sensors are listed as bare ids (`- sensor.x`); write them as `- entity: sensor.x`.
 
 ## How it works
 

@@ -1,4 +1,4 @@
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#c2255c', '#e87ba4', '#6250d6',
   '#70adfb', '#b45004', '#0f8b8d', '#9b59b6', '#898781'];
@@ -49,6 +49,9 @@ const STYLE = `
     background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45); }
   .axis { grid-column: 3; position: relative; height: 14px; font-size: 11px; color: var(--secondary-text-color); margin-top: -6px; }
   .axis span { position: absolute; transform: translateX(-50%); }
+  ha-card.frameless { background: none; border: none; box-shadow: none; border-radius: 0; padding: 0 0 4px; }
+  .frameless .header, .frameless .chart { padding-left: 0; padding-right: 0; }
+  .frameless .chart { padding-top: 0; }
 `;
 
 class TempRangeCard extends HTMLElement {
@@ -121,7 +124,7 @@ class TempRangeCard extends HTMLElement {
     const c = this._config;
     const header = c.title
       ? `<div class="header">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : ''}${esc(c.title)}</div>` : '';
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card>${header}<div class="chart"></div>`
+    this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card class="${c.frame === false ? 'frameless' : ''}">${header}<div class="chart"></div>`
       + `<div class="rows${this._loaded ? '' : ' loading'}" style="--trc-name-width:${Number(c.name_width) || 100}px"></div></ha-card>`;
     this._chartEl = this.shadowRoot.querySelector('.chart');
     this._rowsEl = this.shadowRoot.querySelector('.rows');

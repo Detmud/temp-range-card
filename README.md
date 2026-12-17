@@ -57,6 +57,7 @@ Sensors need `state_class: measurement` (most temperature sensors have it), othe
 |---|---|---|
 | `entities` | required | list of entity ids or objects (below) |
 | `title`, `icon` | – | card header |
+| `frame` | `true` | `false` drops the card's background, border and padding, e.g. inside a sections-view section that has its own background |
 | `hours` | `24` | window for min/max and the chart |
 | `chart` | `true` | `false` hides it; an object is passed to the built-in [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/) (`min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …), plus `height` (px or CSS length; default: the chart picks its own). `type` and `entities` come from the card |
 | `show_scale` | `true` | scale row under the bars |

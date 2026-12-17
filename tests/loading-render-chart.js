@@ -1,0 +1,38 @@
+const { JSDOM } = require('jsdom');
+const src = require('fs').readFileSync(process.argv[2], 'utf8');
+const dom = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only' });
+const w = dom.window;
+const charts = [];
+w.loadCardHelpers = async () => ({ createCardElement: (cfg) => { const el = w.document.createElement('div'); el.className = 'fakechart'; el.cfg = cfg; charts.push(cfg); return el; } });
+w.eval(src);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const mk = (id, v) => ({ entity_id: id, state: String(v), attributes: { friendly_name: id.split('.')[1], unit_of_measurement: '°C' } });
+let release; const gate = new Promise((r) => { release = r; });
+let calls = 0;
+const states = { 'sensor.a': mk('sensor.a', 20.3), 'sensor.b': mk('sensor.b', 19.3), 'sensor.other': mk('sensor.other', 1) };
+const hass = { states, callWS: async (m) => { calls++; await gate; return { min: 18, max: 22.5 }; } };
+(async () => {
+  const card = w.document.createElement('temp-range-card'); w.document.body.appendChild(card);
+  card.setConfig({ entities: ['sensor.a', 'sensor.b'], chart: { min_y_axis: 18, max_y_axis: 24, fit_y_data: false, period: 'hour', type: 'bogus', entities: [] } });
+  card.hass = hass; await sleep(20);
+  const rows = card.shadowRoot.querySelector('.rows');
+  console.log('loading while fetch pending:', rows.classList.contains('loading'));
+  release(); await sleep(20);
+  console.log('loading after fetch:', rows.classList.contains('loading'), '| row a:', card.shadowRoot.querySelector('.row').textContent);
+  console.log('chart cfg:', JSON.stringify(charts.at(-1)));
+  let n = 0; const orig = card._render.bind(card); card._render = () => { n++; orig(); };
+  card.hass = { ...hass, states: { ...states, 'sensor.other': mk('sensor.other', 2) } };
+  console.log('renders after unrelated change:', n);
+  card.hass = { ...hass, states: { ...states, 'sensor.a': mk('sensor.a', 21) } };
+  console.log('renders after own change:', n, '| now:', card.shadowRoot.querySelector('.now').textContent);
+  // editor: setConfig again with hass present -> chart rebuilt without a state change
+  const before = charts.length;
+  card.setConfig({ entities: ['sensor.a'], chart: true }); await sleep(20);
+  console.log('chart rebuilt after setConfig:', charts.length === before + 1, JSON.stringify(charts.at(-1)));
+  card.setConfig({ entities: ['sensor.a'], chart: false }); await sleep(20);
+  console.log('chart false -> no chart:', !card.shadowRoot.querySelector('.fakechart'));
+  card.setConfig({ entities: [{ entity: 'sensor.a', min_entity: 'sensor.b', max_entity: 'sensor.a' }], chart: false });
+  console.log('overrides only -> not loading, no fetch needed:', !card.shadowRoot.querySelector('.rows').classList.contains('loading'));
+  console.log('grid columns:', w.getComputedStyle ? card.shadowRoot.querySelector('style').textContent.match(/grid-template-columns:[^;]+/)[0] : '');
+  process.exit(0);
+})();

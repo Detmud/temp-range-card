@@ -10,3 +10,4 @@
 - Min/max = ws `recorder/statistic_during_period` (`rolling_window`, `types: [min, max]`, `units`), extended by the live state.
 - Origin: the "Klima und Steuerung" view of Martin's HA (`maw/ha-config`, `docs/dashboards.md`), which still runs the button-card template version.
 - Screenshots: `node demo/shoot.js <dir with node_modules/playwright> "theme=dark&cards=indoor&annotate=1@out.png"` (Chromium via Playwright). Show new images to Martin before committing them.
+- Visual editor = static `getConfigForm()` (HA's form editor, `FORM_SCHEMA` in the JS). Entity objects are YAML-only (`assertConfig` throws). Form defaults must mirror the card's own defaults (ha-form shows `default` for missing keys).

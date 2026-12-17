@@ -1,19 +1,29 @@
 # Temperature Range Card
 
-A Home Assistant dashboard card: a temperature chart on top, and below it one row per room with
+Every room's last 24 hours on one scale: a temperature chart, and per room a min–max bar with the current reading.
 
-swatch · name · **min** · range bar · **max** · **current**
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![Release](https://img.shields.io/github/v/release/mawmawmawm/temp-range-card)](https://github.com/mawmawmawm/temp-range-card/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/mawmawmawm/temp-range-card)](LICENSE)
 
-The bar spans the room's min–max over the last 24 h, coloured cold → neutral → warm; the white dot is the current reading. All rows share one scale, so rooms compare at a glance.
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=mawmawmawm&repository=temp-range-card&category=plugin)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
   <img alt="Temperature Range Card: chart, and per room swatch, name, 24 h min, range bar, 24 h max, current reading" src="screenshot-light.png" width="560">
 </picture>
 
+## Features
+
+- **No helpers.** Min and max come straight from Home Assistant's long-term statistics, as a rolling 24 h window.
+- **One scale per card.** Every bar uses the same scale, coloured from cold blue through neutral grey to warm red; the dot is the current reading.
+- **Built-in chart.** Home Assistant's own `statistics-graph`, line colours matched to the row swatches, so the rows double as the legend.
+- **Fits into sections.** `frame: false` drops the card's own box, `chart.height` matches the chart to a section's grid rows.
+- **°C and °F.** The colour scale follows the sensor's unit.
+
 ## Why
 
-A chart shows how temperatures moved. What it doesn't show at a glance is which room ran warm or cold today, and by how much. The rows add exactly that: each room's 24 h range on one shared scale, coloured by temperature, with the current reading as a dot. A thermometer catching the late-afternoon sun turns into a long red bar you can't miss.
+A chart shows how temperatures moved. What it doesn't show at a glance is which room ran warm or cold today, and by how much. The rows add exactly that. A thermometer catching the late-afternoon sun turns into a long red bar you can't miss.
 
 It started as a button-card template with two Statistics helpers per room. It worked, but it was no fun to set up.
 
@@ -21,54 +31,42 @@ It started as a button-card template with two Statistics helpers per room. It wo
 
 ### HACS
 
-1. HACS → ⋮ → **Custom repositories** → add this repository's URL, type **Dashboard**.
-2. Search for **Temperature Range Card** → **Download**.
-3. Reload the browser.
+1. Click the **Open in HACS** button above, or add this repository under HACS → ⋮ → **Custom repositories** (type **Dashboard**).
+2. **Download** the card. HACS registers the resource.
+3. Reload the browser (on the Companion app: Settings → Debugging → Reset frontend cache).
 
 ### Manual
 
-Copy `temp-range-card.js` to `/config/www/`, then add it under *Settings → Dashboards → ⋮ → Resources* as `/local/temp-range-card.js` (JavaScript module).
+Copy `temp-range-card.js` to `/config/www/`, then add `/local/temp-range-card.js` as a JavaScript module under *Settings → Dashboards → ⋮ → Resources*.
 
-## Usage
+## Quick start
 
 ```yaml
 type: custom:temp-range-card
-title: Indoor
-icon: mdi:home-thermometer
 entities:
   - sensor.living_room_temperature
-  - entity: sensor.kitchen_temperature
-    name: Kitchen
-    color: '#1baf7a'
+  - sensor.kitchen_temperature
   - sensor.bedroom_temperature
-chart:
-  min_y_axis: 18
-  max_y_axis: 24
-  height: 248
 ```
 
-`height: 248` matches a `statistics-graph` with `grid_options: rows: 4` in a sections view (rows × 56 + gaps × 8).
+The sensors need `state_class: measurement`; most temperature sensors have it. Without it Home Assistant keeps no statistics, and the row shows `–` for min and max.
 
-Sensors need `state_class: measurement` (most temperature sensors have it), otherwise Home Assistant keeps no statistics for them.
+The visual editor covers the card options and a plain list of sensors. Per-sensor names, colours and min/max sensors go into YAML.
 
-### Options
+## Options
 
 | option | default | |
 |---|---|---|
-| `entities` | required | list of entity ids or objects (below) |
+| `entities` | required | entity ids or objects (below) |
 | `title`, `icon` | – | card header |
-| `frame` | `true` | `false` drops the card's background, border and padding, e.g. inside a sections-view section that has its own background |
 | `hours` | `24` | window for min/max and the chart |
-| `chart` | `true` | `false` hides it; an object is passed to the built-in [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/) (`min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …), plus `height` (px or CSS length; default: the chart picks its own). `type` and `entities` come from the card |
+| `frame` | `true` | `false` drops the card's background, border and padding |
+| `chart` | `true` | `false` hides it. An object is passed to the built-in [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/) (`min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …), plus `height` (px or CSS length; default: the chart picks its own). `type` and `entities` come from the card |
 | `show_scale` | `true` | scale row under the bars |
 | `scale_min`, `scale_max` | auto | fixed scale; auto = floor(lowest min) … ceil(highest max), ticks every 1/2/5/10° by span |
 | `stops` | see below | segment colours `[[temperature, '#hex'], …]`, interpolated |
 | `decimals` | `1` | |
 | `name_width` | `100` | name column in px; keep it equal across cards and their bars line up |
-
-Two cards with the same `name_width`: the bars line up, and each card scales to its own range.
-
-<img alt="Two stacked cards" src="screenshot-stacked.png" width="412">
 
 Entity objects:
 
@@ -77,15 +75,95 @@ Entity objects:
 | `entity` | temperature sensor |
 | `name` | defaults to the friendly name |
 | `color` | swatch and chart line; defaults to a built-in palette |
-| `min_entity`, `max_entity` | take min/max from these sensors instead of the statistics (e.g. "since midnight" helpers) |
+| `min_entity`, `max_entity` | take min and max from these sensors instead of the statistics |
 
 Default `stops` (°C): `[[14, '#1c5cab'], [17, '#3987e5'], [19, '#898781'], [21, '#898781'], [23, '#e66767'], [26, '#c62f2f']]`. Sensors in °F get the same stops converted.
 
-## Notes
+## Examples
 
-- Min/max use 5-minute statistics, extended by the current reading, so a fresh low or high shows up at once.
-- A sensor without statistics shows `–` for min/max; give it `min_entity`/`max_entity` or a `state_class`.
-- `demo/index.html` renders the card with demo data and a stand-in chart; the screenshots come from it (`?theme=dark|light`, `&cards=indoor|indoor,outdoor`, `&annotate=1` for the README image, `&section=1&frame=false` for the section look).
+### Inside a section
+
+A section with its own background, the card without its own box, and a chart as tall as a `statistics-graph` with `grid_options: rows: 4` (rows × 56 px + gaps × 8 px = 248 px):
+
+```yaml
+type: grid
+cards:
+  - type: heading
+    heading: Indoor
+    icon: mdi:home-thermometer
+  - type: custom:temp-range-card
+    frame: false
+    entities:
+      - entity: sensor.living_room_temperature
+        name: Living room
+        color: '#2a78d6'
+      - entity: sensor.kitchen_temperature
+        name: Kitchen
+        color: '#1baf7a'
+    chart:
+      min_y_axis: 18
+      max_y_axis: 24
+      fit_y_data: true
+      height: 248
+```
+
+Cards with the same `name_width` line up, and each scales to its own range:
+
+<img alt="Two stacked cards with aligned bars" src="screenshot-stacked.png" width="412">
+
+### Outdoor, fixed scale
+
+```yaml
+type: custom:temp-range-card
+title: Outside
+entities:
+  - sensor.balcony_temperature
+  - sensor.cellar_temperature
+scale_min: -10
+scale_max: 30
+chart:
+  min_y_axis: -10
+  max_y_axis: 30
+```
+
+### Since midnight instead of rolling 24 h
+
+Point a row at your own min/max sensors, e.g. trigger-based template sensors that reset at 00:00:
+
+```yaml
+entities:
+  - entity: sensor.floor_heating_temperature
+    name: Floor heating
+    min_entity: sensor.floor_heating_min_today
+    max_entity: sensor.floor_heating_max_today
+```
+
+### Fahrenheit, own colours
+
+```yaml
+entities:
+  - sensor.office_temperature
+stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
+```
+
+## Troubleshooting
+
+- **Min and max show `–`.** The sensor has no statistics: give it `state_class: measurement`, or set `min_entity`/`max_entity`. New sensors need a few minutes for their first 5-minute statistics.
+- **"Custom element doesn't exist: temp-range-card".** The browser still has the old resource list: reload, or reset the frontend cache in the Companion app.
+- **Values differ by 0.1 from a Statistics helper.** The card reads 5-minute statistics and rounds to `decimals`; helpers round when they store.
+- **The visual editor says the config is not supported.** The config uses entity objects; edit it in YAML.
+
+## How it works
+
+- Min and max: the websocket command `recorder/statistic_during_period` with a rolling window of `hours`, extended by the live state, refreshed every 5 minutes.
+- Rows redraw only when their own sensors change; until the first min/max arrive they stay hidden, so the scale doesn't jump.
+- The chart is Home Assistant's `statistics-graph`, created through the card helpers; `chart.height` switches it to fixed-height mode.
+
+## Development
+
+- One file, `temp-range-card.js`, no build step and no dependencies.
+- `tests/`: jsdom checks of the card logic (see `tests/README.md`).
+- `demo/index.html` renders the card with invented demo data and a stand-in chart; the screenshots come from it via `demo/shoot.js`.
 
 ## License
 

@@ -1,4 +1,4 @@
-const VERSION = '0.2.2';
+const VERSION = '0.2.3';
 
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#c2255c', '#e87ba4', '#6250d6',
   '#70adfb', '#b45004', '#0f8b8d', '#9b59b6', '#898781'];
@@ -26,6 +26,46 @@ const colorAt = (stops, v) => {
   return stops[stops.length - 1][1];
 };
 const tickStep = (span) => (span <= 6 ? 1 : span <= 12 ? 2 : span <= 30 ? 5 : 10);
+
+const num_box = (extra = {}) => ({ number: { mode: 'box', ...extra } });
+const FORM_SCHEMA = [
+  { name: 'entities', required: true, selector: { entity: { multiple: true, filter: { domain: 'sensor', device_class: 'temperature' } } } },
+  { type: 'grid', name: '', schema: [{ name: 'title', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] },
+  { type: 'grid', name: '', schema: [
+    { name: 'hours', default: 24, selector: num_box({ min: 1, max: 240, unit_of_measurement: 'h' }) },
+    { name: 'decimals', default: 1, selector: num_box({ min: 0, max: 2 }) },
+  ] },
+  { type: 'grid', name: '', schema: [
+    { name: 'frame', default: true, selector: { boolean: {} } },
+    { name: 'show_scale', default: true, selector: { boolean: {} } },
+  ] },
+  { type: 'grid', name: '', schema: [
+    { name: 'scale_min', selector: num_box({ step: 1 }) },
+    { name: 'scale_max', selector: num_box({ step: 1 }) },
+  ] },
+  { name: 'name_width', default: 100, selector: num_box({ min: 40, max: 300, unit_of_measurement: 'px' }) },
+  { type: 'expandable', name: 'chart', title: 'Chart', schema: [
+    { type: 'grid', name: '', schema: [
+      { name: 'min_y_axis', selector: num_box({ step: 'any' }) },
+      { name: 'max_y_axis', selector: num_box({ step: 'any' }) },
+    ] },
+    { type: 'grid', name: '', schema: [
+      { name: 'fit_y_data', default: false, selector: { boolean: {} } },
+      { name: 'height', selector: num_box({ min: 80, max: 1000, unit_of_measurement: 'px' }) },
+    ] },
+  ] },
+];
+const FORM_LABELS = {
+  entities: 'Temperature sensors', title: 'Title', icon: 'Icon', hours: 'Window', decimals: 'Decimals',
+  frame: 'Card frame', show_scale: 'Scale row', scale_min: 'Scale min', scale_max: 'Scale max',
+  name_width: 'Name column', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height',
+};
+const FORM_HELPERS = {
+  entities: 'Per-sensor name, colour or min/max sensors: use the YAML editor.',
+  frame: 'Turn off inside a section that has its own background.',
+  scale_min: 'Empty: from the data.',
+  height: 'Empty: the chart picks its own. 4 section rows = 248 px.',
+};
 
 const STYLE = `
   ha-card { padding: 8px 0 12px; overflow: hidden; }
@@ -61,6 +101,19 @@ class TempRangeCard extends HTMLElement {
     this._stats = {};
     this._fetchedAt = 0;
     this._token = 0;
+  }
+
+  static getConfigForm() {
+    return {
+      schema: FORM_SCHEMA,
+      assertConfig: (config) => {
+        if ((config.entities || []).some((e) => typeof e !== 'string')) {
+          throw new Error('Entities with options (name, color, min_entity, max_entity) are edited in YAML');
+        }
+      },
+      computeLabel: (schema) => FORM_LABELS[schema.name],
+      computeHelper: (schema) => FORM_HELPERS[schema.name],
+    };
   }
 
   static getStubConfig(hass) {

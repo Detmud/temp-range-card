@@ -9,7 +9,7 @@ const { chromium } = require(process.argv[2] + '/node_modules/playwright');
     const ann = q.includes('annotate=1');
     if (ann) await p.waitForSelector('body[data-ready="1"]', { timeout: 5000 });
     const h = ann ? await p.evaluate(() => parseFloat(document.body.style.minHeight)) : box.y + box.height + 16;
-    await p.screenshot({ path: out, clip: { x: 0, y: 0, width: ann ? 560 : 412, height: Math.ceil(h) } });
+    await p.screenshot({ path: out, clip: { x: 0, y: 0, width: ann ? 580 : 412, height: Math.ceil(h) } });
   }
   console.log('errors:', errs); await b.close();
 })();

@@ -34,6 +34,7 @@ const hass = { states, callWS: async (m) => { ws.push(m); return m.statistic_id 
   await new Promise((r) => setTimeout(r, 50));
   console.log('F row:', c2.shadowRoot.querySelector('.row').textContent, 'units:', JSON.stringify(ws.at(-1).units), 'chart:', !!c2.shadowRoot.querySelector('.fakechart'));
   console.log('F grad:', c2.shadowRoot.querySelector('.seg').style.background.slice(0, 90));
+  console.log('chart:false -> swatches:', c2.shadowRoot.querySelectorAll('.sw').length, '(expect 0) | chart on -> swatches:', root.querySelectorAll('.sw').length, '(expect 4)');
   console.log('F axis:', [...c2.shadowRoot.querySelectorAll('.axis span')].map((s) => s.textContent).join(' '));
   process.exit(0);
 })();

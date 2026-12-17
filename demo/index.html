@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
 <style>
   :root { --primary-text-color:#e1e1e1; --secondary-text-color:#9b9b9b; --divider-color:rgba(225,225,225,.12);
-    --secondary-background-color:#282828; --card-background-color:#1c1c1c; --primary-background-color:#111111; --grid:rgba(225,225,225,.12); }
+    --secondary-background-color:#282828; --card-background-color:#1c1c1c; --primary-color:#03a9f4; --text-primary-color:#fff; --primary-background-color:#111111; --grid:rgba(225,225,225,.12); }
   body.light { --primary-text-color:#212121; --secondary-text-color:#727272; --divider-color:rgba(0,0,0,.12);
     --secondary-background-color:#e9e9e9; --card-background-color:#ffffff; --primary-background-color:#f5f5f5; --grid:rgba(0,0,0,.1); }
   body { margin:0; padding:16px; background:var(--primary-background-color); font-family:Roboto, sans-serif; width:380px; }
@@ -57,11 +57,34 @@
     'sensor.outside': ['Outside', series(2.6, (h) => 3.2 * Math.cos((h - 14.5) / 24 * 2 * Math.PI), 0.15)],
     'sensor.cellar': ['Cellar', series(11.5, (h) => 0.12 * Math.cos((h - 17) / 24 * 2 * Math.PI), 0.02)],
   };
+  const up = (h) => -night(h) / 0.6;
+  const RH = {
+    'sensor.living_room_humidity': series(45, (h) => bump(h, 19, 2, 3), 0.4),
+    'sensor.dining_humidity': series(47, (h) => bump(h, 13, 1.2, 4) + bump(h, 19.5, 1, 3), 0.4),
+    'sensor.kitchen_humidity': series(49, (h) => bump(h, 12.8, 0.6, 8) + bump(h, 18.8, 0.7, 13), 0.4),
+    'sensor.office_humidity': series(43, (h) => bump(h, 14, 3, 2), 0.3),
+    'sensor.hall_humidity': series(44, (h) => bump(h, 7.3, 0.4, 3), 0.3),
+    'sensor.bedroom_humidity': series(50, (h) => 9 * up(h) + bump(h, 7.7, 0.3, -5), 0.4),
+    'sensor.kids_humidity': series(49, (h) => 13 * up(h) + bump(h, 7.5, 0.35, -9) + bump(h, 8.3, 0.5, -3), 0.4),
+    'sensor.outside_humidity': series(84, (h) => 9 * Math.cos((h - 4) / 24 * 2 * Math.PI), 0.6),
+    'sensor.cellar_feuchte': series(64, (h) => 0.8 * Math.cos((h - 17) / 24 * 2 * Math.PI), 0.15),
+  };
   const all = { ...R, ...O };
   const states = {}, stats = {};
   for (const [id, [name, v]] of Object.entries(all)) {
-    states[id] = { entity_id: id, state: String(v.at(-1)), attributes: { friendly_name: name, unit_of_measurement: '°C' } };
+    states[id] = { entity_id: id, state: String(v.at(-1)), attributes: { friendly_name: name, unit_of_measurement: '°C', device_class: 'temperature' } };
     stats[id] = { min: Math.min(...v), max: Math.max(...v) };
+  }
+  for (const [id, v] of Object.entries(RH)) {
+    all[id] = [id, v];
+    states[id] = { entity_id: id, state: String(Math.round(v.at(-1))), attributes: { unit_of_measurement: '%', device_class: 'humidity' } };
+    stats[id] = { min: Math.min(...v), max: Math.max(...v) };
+  }
+  // registry: each temperature sensor shares a device with its humidity sensor; the cellar has none (picked by hand)
+  const entities = {};
+  for (const id of Object.keys(all)) {
+    const dev = id === 'sensor.cellar' || id === 'sensor.cellar_feuchte' ? null : 'dev_' + id.replace('_humidity', '');
+    entities[id] = { entity_id: id, device_id: dev };
   }
 
   // stand-in for HA's statistics-graph (ECharts)
@@ -84,7 +107,7 @@
             axisLabel: { color: css('--secondary-text-color'), fontSize: 11, hideOverlap: true,
               formatter: (v) => { const d = new Date(v); return d.getHours() === 0 ? '{b|Dec ' + d.getDate() + '}' : String(d.getHours()).padStart(2, '0') + ':00'; },
               rich: { b: { fontWeight: 700, fontSize: 11, color: css('--primary-text-color') } } } },
-          yAxis: { type: 'value', min: lo, max: hi, name: '°C', nameGap: 12, nameTextStyle: { align: 'right', fontSize: 11 },
+          yAxis: { type: 'value', min: lo, max: hi, name: states[cfg.entities[0].entity].attributes.unit_of_measurement, nameGap: 12, nameTextStyle: { align: 'right', fontSize: 11 },
             splitLine: { lineStyle: { color: css('--grid') } }, axisLabel: { fontSize: 11 } },
           series: cfg.entities.map((e) => ({ type: 'line', showSymbol: false, lineStyle: { width: 1.5 }, color: e.color,
             data: times.map((t, i) => [t, all[e.entity][1][i]]) })),
@@ -94,11 +117,11 @@
     },
   });
 
-  const hass = { states, callWS: async (m) => stats[m.statistic_id] };
+  const hass = { states, entities, callWS: async (m) => stats[m.statistic_id] };
   const cards = {
     indoor: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: { min_y_axis: 18, max_y_axis: 24 }, entities: Object.keys(R) },
     outdoor: { title: 'Outside & cellar', icon: 'mdi:tree-outline', chart: { min_y_axis: -5, max_y_axis: 15 },
-      entities: [{ entity: 'sensor.outside', color: '#2a78d6' }, { entity: 'sensor.cellar', color: '#eb6834' }] },
+      entities: [{ entity: 'sensor.outside', color: '#2a78d6' }, { entity: 'sensor.cellar', color: '#eb6834', humidity_entity: 'sensor.cellar_feuchte' }] },
     rowsonly: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: false, entities: Object.keys(R) },
   };
   if (params.get('section') === '1') {
@@ -111,11 +134,12 @@
     const el = document.createElement('temp-range-card');
     document.getElementById('stack').appendChild(el);
     el.setConfig(cards[k]); el.hass = hass;
+    if (params.get('mode') === 'hum') setTimeout(() => el.shadowRoot.querySelector('[data-mode=hum]').click(), 50);
   }
 </script>
 <script>
   if (params.get('annotate') === '1') {
-    document.body.style.width = '560px';
+    document.body.style.width = '580px';
     document.getElementById('stack').style.width = '380px';
     setTimeout(() => {
       const card = document.querySelector('temp-range-card');
@@ -125,41 +149,56 @@
       const r = (el) => el.getBoundingClientRect();
       const q = (sel) => row.querySelector(sel);
       const cardR = r(root.querySelector('ha-card'));
-      const axisR = r(root.querySelector('.axis'));
-      const rowR = r(q('.bar'));
-      const cy = rowR.top + rowR.height / 2;
-      const seg = q('.seg'), dot = q('.dot');
-      // bar anchor: on the segment, away from the scale labels below it
+      const axes = [...root.querySelectorAll('.axis')];
+      const axisBottom = r(axes[axes.length - 1]).bottom;
       const spans = [...root.querySelectorAll('.axis span')].map((s) => r(s));
-      const segR = r(seg);
-      let bx = segR.left + segR.width * 0.3, best = -1;
-      for (let x = segR.left + 6; x < r(dot).left - 6; x += 1) {
-        const d = Math.min(...spans.map((s) => x < s.left ? s.left - x : x > s.right ? x - s.right : 0));
-        if (d > best) { best = d; bx = x; }
-      }
-      const items = [
-        ['current reading', r(q('.now')).left + r(q('.now')).width / 2, cy, 'top'],
-        ['24 h max', r(q('.mx')).left + r(q('.mx')).width / 2, cy, 'bottom'],
-        ['range bar · dot = now', bx, cy, 'bar'],
-        ['24 h min', r(q('.mn')).left + r(q('.mn')).width / 2, cy, 'bottom'],
-        ['name · tap for history', r(q('.name')).left + 34, cy, 'bottom'],
-        ['chart colour', r(q('.sw')).left + 5, cy, 'bottom'],
-      ];
+      const clear = (x) => Math.min(...spans.map((s) => x < s.left ? s.left - x : x > s.right ? x - s.right : 0));
+      // anchor on a segment, away from the scale labels and the dot
+      const anchor = (bar, from = -Infinity) => {
+        const segR = r(bar.querySelector('.seg')), dotR = r(bar.querySelector('.dot'));
+        let bx = segR.left + segR.width * 0.3, best = -1;
+        for (let x = Math.max(segR.left + 4, from); x < segR.right - 4; x += 1) {
+          if (Math.abs(x - (dotR.left + dotR.width / 2)) < 8) continue;
+          if (clear(x) > best) { best = clear(x); bx = x; }
+        }
+        return bx;
+      };
+      const barR = r(q('.bar')), hbarR = r(q('.hbar'));
+      const hx = anchor(q('.hbar'));
+      const tx0 = anchor(q('.bar'));
+      const nowT = r(q('.now span')), nowH = r(q('.hnow'));
+      const modeR = r(root.querySelector('.mode'));
       const lx = cardR.right + 14;
-      const ys = [cy, rowR.bottom + 16];
-      for (let k = 2; k < items.length; k++) ys.push(axisR.bottom + 22 + (k - 2) * 24);
-      const H = ys[ys.length - 1] + 30;
+      // [label, anchor x, anchor y, label y, straight?]
+      const items = [
+        ['°C / % chart switch', modeR.right - 2, modeR.top + modeR.height / 2, modeR.top + modeR.height / 2, true],
+        ['temperature now', nowT.right + 2, nowT.top + nowT.height / 2, nowT.top + nowT.height / 2 - 4, true],
+        ['humidity now', nowH.right + 2, nowH.top + nowH.height / 2, nowH.top + nowH.height / 2 + 8, true],
+      ];
+      const below = [
+        ['24 h max', r(q('.mx')).left + r(q('.mx')).width / 2, r(q('.mx')).bottom + 1],
+        ['range · dot = now', tx0, barR.top + barR.height / 2],
+        ['humidity · 40–60 % shaded', hx, hbarR.top + hbarR.height / 2],
+        ['24 h min', r(q('.mn')).left + r(q('.mn')).width / 2, r(q('.mn')).bottom + 1],
+        ['name · tap for history', r(q('.name')).left + 34, r(q('.name')).bottom + 1],
+        ['chart colour', r(q('.sw')).left + 5, r(q('.sw')).bottom + 2],
+        ['scales · °C above, % below', Math.min(r(axes[0].firstElementChild).left, r(axes[1].firstElementChild).left) - 5,
+          r(axes[0]).top + r(axes[0]).height / 2, r(axes[1]).top + r(axes[1]).height / 2],
+      ];
+      let y = Math.max(axisBottom + 22, items[2][3] + 26);
+      below.sort((a, b) => b[1] - a[1]);
+      for (const [label, x, ay, dot2] of below) { items.push([label, x, ay, y, false, dot2]); y += 24; }
+      const H = y + 6;
       document.body.style.minHeight = H + 'px';
       const col = getComputedStyle(document.body).getPropertyValue('--secondary-text-color').trim();
       const tx = getComputedStyle(document.body).getPropertyValue('--primary-text-color').trim();
-      let svg = `<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:0;top:0;pointer-events:none" width="560" height="${H}">`;
-      items.forEach(([label, x, y0, kind], k) => {
-        const y = ys[k];
-        const ay = kind === 'top' ? y0 : kind === 'bar' ? y0 + 4 : y0 + 9;
-        const path = k === 0 ? `M${x + 26},${y} H${lx - 6}` : `M${x},${ay} V${y} H${lx - 6}`;
+      let svg = `<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:0;top:0;pointer-events:none" width="580" height="${H}">`;
+      items.forEach(([label, x, ay, ly, straight, dot2]) => {
+        const path = straight ? `M${x},${ay} ${ay === ly ? '' : `H${x + 8} V${ly}`} H${lx - 6}` : `M${x},${ay} V${ly} H${lx - 6}`;
         svg += `<path d="${path}" fill="none" stroke="${col}" stroke-width="1" opacity="0.9"/>`;
-        svg += `<circle cx="${k === 0 ? x + 26 : x}" cy="${k === 0 ? y : ay}" r="2.2" fill="${col}"/>`;
-        svg += `<text x="${lx}" y="${y + 4.5}" font-family="Roboto, sans-serif" font-size="13" fill="${tx}">${label}</text>`;
+        svg += `<circle cx="${x}" cy="${ay}" r="2.2" fill="${col}"/>`;
+        if (dot2) svg += `<circle cx="${x}" cy="${dot2}" r="2.2" fill="${col}"/>`;
+        svg += `<text x="${lx}" y="${ly + 4.5}" font-family="Roboto, sans-serif" font-size="13" fill="${tx}">${label}</text>`;
       });
       svg += '</svg>';
       document.body.insertAdjacentHTML('beforeend', svg);

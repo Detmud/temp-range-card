@@ -1,13 +1,14 @@
 # temp-range-card — Claude Context
 
 - HACS dashboard card, one file `temp-range-card.js`, no build step, no dependencies. Forgejo `maw/temp-range-card` is the source; GitHub is the public mirror (HACS only reads GitHub).
-- Bump `VERSION` in the JS and tag `vX.Y.Z` per release; HACS offers tagged releases.
+- Bump `VERSION` in the JS and tag `vX.Y.Z` per release; HACS offers tagged releases. Test drives: tag `vX.Y.Z-beta.N`, Martin publishes it as a GitHub **pre-release** (HACS shows it only with beta on), install it in his HA, final tag after his OK.
 - Test before pushing: `node --check temp-range-card.js` and `tests/*.js` (jsdom, see `tests/README.md`). The chart is HA's own `statistics-graph` via `loadCardHelpers`, only testable in HA.
-- `demo/index.html`: fake hass + ECharts stand-in for the chart (CDN). Screenshots = that page at 412 px wide, deviceScaleFactor 2, `?theme=dark|light&cards=indoor|indoor,outdoor`, clipped to the card stack; README hero = `&annotate=1` at 560 px. Demo data is invented; never present it as real readings.
+- `demo/index.html`: fake hass + ECharts stand-in for the chart (CDN). Screenshots = that page at 412 px wide, deviceScaleFactor 2, `?theme=dark|light&cards=indoor|indoor,outdoor`, clipped to the card stack; README hero = `&annotate=1` at 580 px; `screenshot-humidity.png` = `&mode=hum`; `screenshot-stacked.png` = `cards=indoor,outdoor&section=1&frame=false`. Demo data is invented; never present it as real readings.
 - `chart:` object is passed through to `statistics-graph` (card sets `type` + `entities`); the only own key is `chart.height`: it sets the container height and `grid_options.rows`, because statistics-graph fills its container only in that mode (HA frontend `hui-statistics-graph-card.ts`, `hasFixedHeight`).
 - Published on GitHub since v0.2.0: no more squashing; normal commits, tag + GitHub release per version.
 - Rows re-render only when their own entities change; hidden (`.loading`) until the first min/max fetch.
 - Min/max = ws `recorder/statistic_during_period` (`rolling_window`, `types: [min, max]`, `units`), extended by the live state.
-- Origin: the "Klima und Steuerung" view of Martin's HA (`maw/ha-config`, `docs/dashboards.md`), which still runs the button-card template version.
+- Origin: the "Klima und Steuerung" view of Martin's HA (`maw/ha-config`, `docs/dashboards.md`), which runs this card since 2026-12-17.
 - Screenshots: `node demo/shoot.js <dir with node_modules/playwright> "theme=dark&cards=indoor&annotate=1@out.png"` (Chromium via Playwright). Show new images to Martin before committing them.
 - Visual editor = static `getConfigForm()` (HA's form editor, `FORM_SCHEMA` in the JS). Entities = HA object selector (`multiple`, `reorder`, fields entity/name/color/min_entity/max_entity). Bare-id entities cannot be shown there: `assertConfig` throws with a hint; `getStubConfig` writes objects. Form defaults must mirror the card's own defaults (ha-form shows `default` for missing keys).
+- Humidity (v0.4.0): per row `hum` resolved in `_resolveHumidity` from `hass.entities` (device lookup, re-run when the registry object changes) or `humidity_entity`; `humidity: false` on card or row turns it off. A change of the resolved sensors calls `_resetData` (new token, refetch, charts dropped). The °C / % switch keeps one `statistics-graph` per mode (`_charts`), hidden via `display`; mode is not persisted. Without any humidity the DOM is the v0.3 one (no `.bars`, no switch).

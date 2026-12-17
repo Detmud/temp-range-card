@@ -1,4 +1,4 @@
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#c2255c', '#e87ba4', '#6250d6',
   '#70adfb', '#b45004', '#0f8b8d', '#9b59b6', '#898781'];
@@ -138,15 +138,20 @@ class TempRangeCard extends HTMLElement {
     this._chartPending = true;
     try {
       const c = this._config;
+      const { height, ...opts } = typeof c.chart === 'object' ? c.chart : {};
       const cfg = {
-        ...CHART_DEFAULTS, days_to_show: c.hours / 24, ...(typeof c.chart === 'object' ? c.chart : {}),
+        ...CHART_DEFAULTS, days_to_show: c.hours / 24, ...opts,
         type: 'statistics-graph',
         entities: this._rows.map((r) => ({ entity: r.entity, color: r.color, ...(r.name ? { name: r.name } : {}) })),
       };
+      // statistics-graph fills its container only when grid_options.rows is a number
+      if (height != null) cfg.grid_options = { ...cfg.grid_options, rows: 1 };
       const helpers = await window.loadCardHelpers();
       if (token !== this._token) return;
       const el = helpers.createCardElement(cfg);
       el.hass = this._hass;
+      this._chartEl.style.height = height == null ? '' : typeof height === 'number' ? `${height}px` : String(height);
+      if (height != null) el.style.cssText = 'display:block;height:100%';
       this._chartEl.replaceChildren(el);
       this._chart = el;
     } catch (e) {

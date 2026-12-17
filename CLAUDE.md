@@ -4,7 +4,8 @@
 - Bump `VERSION` in the JS and tag `vX.Y.Z` per release; HACS offers tagged releases.
 - Test before pushing: `node --check temp-range-card.js`. The chart is HA's own `statistics-graph` via `loadCardHelpers`, only testable in HA.
 - `demo/index.html`: fake hass + ECharts stand-in for the chart (CDN). Screenshots = that page at 412 px wide, deviceScaleFactor 2, `?theme=dark|light&cards=indoor|indoor,outdoor`, clipped to the card stack. Demo data is invented; never present it as real readings.
-- `chart:` object is passed through to `statistics-graph` (card sets `type` + `entities`); no own chart options.
+- `chart:` object is passed through to `statistics-graph` (card sets `type` + `entities`); the only own key is `chart.height`: it sets the container height and `grid_options.rows`, because statistics-graph fills its container only in that mode (HA frontend `hui-statistics-graph-card.ts`, `hasFixedHeight`).
+- Published on GitHub since v0.2.0: no more squashing; normal commits, tag + GitHub release per version.
 - Rows re-render only when their own entities change; hidden (`.loading`) until the first min/max fetch.
 - Min/max = ws `recorder/statistic_during_period` (`rolling_window`, `types: [min, max]`, `units`), extended by the live state.
 - Origin: the "Klima und Steuerung" view of Martin's HA (`maw/ha-config`, `docs/dashboards.md`), which still runs the button-card template version.

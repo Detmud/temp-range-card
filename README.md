@@ -44,7 +44,10 @@ entities:
 chart:
   min_y_axis: 18
   max_y_axis: 24
+  height: 248
 ```
+
+`height: 248` matches a `statistics-graph` with `grid_options: rows: 4` in a sections view (rows × 56 + gaps × 8).
 
 Sensors need `state_class: measurement` (most temperature sensors have it), otherwise Home Assistant keeps no statistics for them.
 
@@ -55,7 +58,7 @@ Sensors need `state_class: measurement` (most temperature sensors have it), othe
 | `entities` | required | list of entity ids or objects (below) |
 | `title`, `icon` | – | card header |
 | `hours` | `24` | window for min/max and the chart |
-| `chart` | `true` | `false` hides it; an object is passed to the built-in [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/) (`min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …). `type` and `entities` come from the card |
+| `chart` | `true` | `false` hides it; an object is passed to the built-in [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/) (`min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …), plus `height` (px or CSS length; default: the chart picks its own). `type` and `entities` come from the card |
 | `show_scale` | `true` | scale row under the bars |
 | `scale_min`, `scale_max` | auto | fixed scale; auto = floor(lowest min) … ceil(highest max), ticks every 1/2/5/10° by span |
 | `stops` | see below | segment colours `[[temperature, '#hex'], …]`, interpolated |

@@ -8,7 +8,7 @@ The bar spans the room's min–max over the last 24 h, coloured cold → neutral
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="screenshot-dark.png">
-  <img alt="Temperature Range Card" src="screenshot-light.png" width="412">
+  <img alt="Temperature Range Card: chart, and per room swatch, name, 24 h min, range bar, 24 h max, current reading" src="screenshot-light.png" width="560">
 </picture>
 
 ## Why
@@ -85,7 +85,7 @@ Default `stops` (°C): `[[14, '#1c5cab'], [17, '#3987e5'], [19, '#898781'], [21,
 
 - Min/max use 5-minute statistics, extended by the current reading, so a fresh low or high shows up at once.
 - A sensor without statistics shows `–` for min/max; give it `min_entity`/`max_entity` or a `state_class`.
-- `demo/index.html` renders the card with demo data and a stand-in chart; the screenshots come from it (`?theme=dark|light&cards=indoor|indoor,outdoor`).
+- `demo/index.html` renders the card with demo data and a stand-in chart; the screenshots come from it (`?theme=dark|light`, `&cards=indoor|indoor,outdoor`, `&annotate=1` for the README image, `&section=1&frame=false` for the section look).
 
 ## License
 

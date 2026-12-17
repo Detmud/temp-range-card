@@ -23,7 +23,7 @@
 <script src="../temp-range-card.js"></script>
 <script>
   customElements.define('ha-card', class extends HTMLElement {
-    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color);color:var(--primary-text-color)}</style><slot></slot>'; }
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;box-sizing:border-box;height:100%;background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color);color:var(--primary-text-color)}</style><slot></slot>'; }
   });
   customElements.define('ha-icon', class extends HTMLElement {
     connectedCallback() {
@@ -68,7 +68,7 @@
   window.loadCardHelpers = async () => ({
     createCardElement(cfg) {
       const card = document.createElement('ha-card');
-      card.innerHTML = '<div style="height:230px"></div>';
+      card.innerHTML = '<div style="height:' + (cfg.grid_options && cfg.grid_options.rows ? 'calc(100% - 2px)' : '230px') + '"></div>';
       requestAnimationFrame(() => {
         const ch = echarts.init(card.firstChild, null, { renderer: 'svg' });
         const vals = cfg.entities.flatMap((e) => all[e.entity][1]);
@@ -101,10 +101,70 @@
       entities: [{ entity: 'sensor.outside', color: '#2a78d6' }, { entity: 'sensor.cellar', color: '#eb6834' }] },
     rowsonly: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: false, entities: Object.keys(R) },
   };
+  if (params.get('section') === '1') {
+    const st = document.getElementById('stack');
+    st.style.cssText = 'background:rgba(40,40,40,.5);border-radius:16px;padding:8px;gap:8px';
+    st.insertAdjacentHTML('afterbegin', '<div style="display:flex;gap:8px;align-items:center;color:var(--secondary-text-color);font-size:14px;padding:4px"><ha-icon icon="mdi:home-thermometer"></ha-icon>5. OG &amp; DG</div>');
+    for (const k of Object.keys(cards)) cards[k] = { ...cards[k], title: undefined, icon: undefined, frame: params.get('frame') !== 'false' ? undefined : false, chart: cards[k].chart && { ...cards[k].chart, height: 248 } };
+  }
   for (const k of (params.get('cards') || 'indoor').split(',')) {
     const el = document.createElement('temp-range-card');
     document.getElementById('stack').appendChild(el);
     el.setConfig(cards[k]); el.hass = hass;
+  }
+</script>
+<script>
+  if (params.get('annotate') === '1') {
+    document.body.style.width = '560px';
+    document.getElementById('stack').style.width = '380px';
+    setTimeout(() => {
+      const card = document.querySelector('temp-range-card');
+      const root = card.shadowRoot;
+      const rows = root.querySelectorAll('.row');
+      const row = rows[rows.length - 1];
+      const r = (el) => el.getBoundingClientRect();
+      const q = (sel) => row.querySelector(sel);
+      const cardR = r(root.querySelector('ha-card'));
+      const axisR = r(root.querySelector('.axis'));
+      const rowR = r(q('.bar'));
+      const cy = rowR.top + rowR.height / 2;
+      const seg = q('.seg'), dot = q('.dot');
+      // bar anchor: on the segment, away from the scale labels below it
+      const spans = [...root.querySelectorAll('.axis span')].map((s) => r(s));
+      const segR = r(seg);
+      let bx = segR.left + segR.width * 0.3, best = -1;
+      for (let x = segR.left + 6; x < r(dot).left - 6; x += 1) {
+        const d = Math.min(...spans.map((s) => x < s.left ? s.left - x : x > s.right ? x - s.right : 0));
+        if (d > best) { best = d; bx = x; }
+      }
+      const items = [
+        ['current reading', r(q('.now')).left + r(q('.now')).width / 2, cy, 'top'],
+        ['24 h max', r(q('.mx')).left + r(q('.mx')).width / 2, cy, 'bottom'],
+        ['range bar · dot = now', bx, cy, 'bar'],
+        ['24 h min', r(q('.mn')).left + r(q('.mn')).width / 2, cy, 'bottom'],
+        ['name · tap for history', r(q('.name')).left + 34, cy, 'bottom'],
+        ['chart colour', r(q('.sw')).left + 5, cy, 'bottom'],
+      ];
+      const lx = cardR.right + 14;
+      const ys = [cy, rowR.bottom + 16];
+      for (let k = 2; k < items.length; k++) ys.push(axisR.bottom + 22 + (k - 2) * 24);
+      const H = ys[ys.length - 1] + 30;
+      document.body.style.minHeight = H + 'px';
+      const col = getComputedStyle(document.body).getPropertyValue('--secondary-text-color').trim();
+      const tx = getComputedStyle(document.body).getPropertyValue('--primary-text-color').trim();
+      let svg = `<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:0;top:0;pointer-events:none" width="560" height="${H}">`;
+      items.forEach(([label, x, y0, kind], k) => {
+        const y = ys[k];
+        const ay = kind === 'top' ? y0 : kind === 'bar' ? y0 + 4 : y0 + 9;
+        const path = k === 0 ? `M${x + 26},${y} H${lx - 6}` : `M${x},${ay} V${y} H${lx - 6}`;
+        svg += `<path d="${path}" fill="none" stroke="${col}" stroke-width="1" opacity="0.9"/>`;
+        svg += `<circle cx="${k === 0 ? x + 26 : x}" cy="${k === 0 ? y : ay}" r="2.2" fill="${col}"/>`;
+        svg += `<text x="${lx}" y="${y + 4.5}" font-family="Roboto, sans-serif" font-size="13" fill="${tx}">${label}</text>`;
+      });
+      svg += '</svg>';
+      document.body.insertAdjacentHTML('beforeend', svg);
+      document.body.dataset.ready = '1';
+    }, 900);
   }
 </script>
 </body>

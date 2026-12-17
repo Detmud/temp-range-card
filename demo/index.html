@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>temp-range-card demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+  :root { --primary-text-color:#e1e1e1; --secondary-text-color:#9b9b9b; --divider-color:rgba(225,225,225,.12);
+    --secondary-background-color:#282828; --card-background-color:#1c1c1c; --primary-background-color:#111111; --grid:rgba(225,225,225,.12); }
+  body.light { --primary-text-color:#212121; --secondary-text-color:#727272; --divider-color:rgba(0,0,0,.12);
+    --secondary-background-color:#e9e9e9; --card-background-color:#ffffff; --primary-background-color:#f5f5f5; --grid:rgba(0,0,0,.1); }
+  body { margin:0; padding:16px; background:var(--primary-background-color); font-family:Roboto, sans-serif; width:380px; }
+  ha-card { display:block; background:var(--card-background-color); border-radius:12px; border:1px solid var(--divider-color); }
+  .stack { display:flex; flex-direction:column; gap:16px; }
+  .echart { height:230px; }
+</style>
+</head>
+<body>
+<div class="stack" id="stack"></div>
+<script>window.MDI={"mdi:home-thermometer":"M19 8C20.11 8 21 8.9 21 10V16.76C21.61 17.31 22 18.11 22 19C22 20.66 20.66 22 19 22C17.34 22 16 20.66 16 19C16 18.11 16.39 17.31 17 16.76V10C17 8.9 17.9 8 19 8M19 9C18.45 9 18 9.45 18 10V11H20V10C20 9.45 19.55 9 19 9M5 20V12H2L12 3L16.4 6.96C15.54 7.69 15 8.78 15 10V16C14.37 16.83 14 17.87 14 19L14.1 20H5Z","mdi:tree-outline":"M10.5,3C8,3 6,5 6,7.5C6,8.11 6.13,8.71 6.37,9.27C5.5,10.12 5,11.28 5,12.5C5,15 7,17 9.5,17C10,17 10.5,16.89 11,16.72V21H13V15.77C13.5,15.91 14,16 14.5,16A5.5,5.5 0 0,0 20,10.5A5.5,5.5 0 0,0 14.5,5C14.41,5 14.33,5 14.24,5C13.41,3.76 12,3 10.5,3M10.5,5C11.82,5 12.91,6.03 13,7.35C13.46,7.12 14,7 14.5,7A3.5,3.5 0 0,1 18,10.5A3.5,3.5 0 0,1 14.5,14C13.54,14 12.63,13.61 11.96,12.91C11.76,14.12 10.72,15 9.5,15A2.5,2.5 0 0,1 7,12.5C7,11.12 7.8,10.54 9,9.79C8.2,8.76 8,8.16 8,7.5A2.5,2.5 0 0,1 10.5,5Z","mdi:thermometer":"M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z"};</script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="../temp-range-card.js"></script>
+<script>
+  customElements.define('ha-card', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color);color:var(--primary-text-color)}</style><slot></slot>'; }
+  });
+  customElements.define('ha-icon', class extends HTMLElement {
+    connectedCallback() {
+      const d = window.MDI[this.getAttribute('icon')] || '';
+      this.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" style="display:block;fill:currentColor"><path d="${d}"/></svg>`;
+    }
+  });
+  const params = new URLSearchParams(location.search);
+  if (params.get('theme') === 'light') document.body.classList.add('light');
+  const css = (n) => getComputedStyle(document.body).getPropertyValue(n).trim();
+
+  // deterministic noise
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const end = new Date('2026-12-17T10:00:00').getTime(), N = 288, dt = 300000;
+  const times = Array.from({ length: N }, (_, i) => end - (N - 1 - i) * dt);
+  const hourOf = (t) => new Date(t).getHours() + new Date(t).getMinutes() / 60;
+  const bump = (h, c, w, a) => a * Math.exp(-((h - c) ** 2) / (2 * w * w));
+  const series = (base, f, noise = 0.05) => { let n = 0; return times.map((t) => { n = n * 0.9 + (rnd() - 0.5) * noise; const h = hourOf(t); return +(base + f(h, t) + n).toFixed(2); }); };
+  const sig = (x) => 1 / (1 + Math.exp(-x));
+  const night = (h) => { const x = h < 12 ? h + 24 : h; return -0.6 * sig((x - 22.5) * 1.6) * sig((30.5 - x) * 2.2); };
+  const R = {
+    'sensor.living_room': ['Living room', series(20.6, (h) => night(h) + bump(h, 19, 2.5, 0.6))],
+    'sensor.dining': ['Dining', series(20.4, (h) => night(h) + bump(h, 13, 1.5, 1.2) + bump(h, 19.5, 1, 0.8))],
+    'sensor.kitchen': ['Kitchen', series(20.8, (h) => night(h) * 0.5 + (h < 15.8 ? bump(h, 15.8, 1.4, 4.6) : bump(h, 15.8, 0.7, 4.6)) + bump(h, 19, 0.8, 0.9))],
+    'sensor.office': ['Office', series(19.6, (h) => night(h) * 0.4 + bump(h, 14, 3, 0.4))],
+    'sensor.hall': ['Hall', series(21.2, (h) => (h >= 13 && h < 7.5 + 24 ? 0.3 : 0) * 0, 0.01).map((v, i) => +(hourOf(times[i]) > 13 || hourOf(times[i]) < 7.3 ? 21.7 : 21.3).toFixed(1))],
+    'sensor.bedroom': ['Bedroom', series(19.8, (h) => night(h) * 0.7 + bump(h, 7.6, 0.25, -1.1))],
+    'sensor.kids': ['Kids', series(19.9, (h) => night(h) * 0.5 + bump(h, 7.4, 0.35, -3.0) + bump(h, 8.2, 0.5, -0.8))],
+  };
+  const O = {
+    'sensor.outside': ['Outside', series(2.6, (h) => 3.2 * Math.cos((h - 14.5) / 24 * 2 * Math.PI), 0.15)],
+    'sensor.cellar': ['Cellar', series(11.5, (h) => 0.12 * Math.cos((h - 17) / 24 * 2 * Math.PI), 0.02)],
+  };
+  const all = { ...R, ...O };
+  const states = {}, stats = {};
+  for (const [id, [name, v]] of Object.entries(all)) {
+    states[id] = { entity_id: id, state: String(v.at(-1)), attributes: { friendly_name: name, unit_of_measurement: '°C' } };
+    stats[id] = { min: Math.min(...v), max: Math.max(...v) };
+  }
+
+  // stand-in for HA's statistics-graph (ECharts)
+  window.loadCardHelpers = async () => ({
+    createCardElement(cfg) {
+      const card = document.createElement('ha-card');
+      card.innerHTML = '<div style="height:230px"></div>';
+      requestAnimationFrame(() => {
+        const ch = echarts.init(card.firstChild, null, { renderer: 'svg' });
+        const vals = cfg.entities.flatMap((e) => all[e.entity][1]);
+        let lo = Math.floor(Math.min(...vals)), hi = Math.ceil(Math.max(...vals));
+        if (cfg.min_y_axis != null && (cfg.fit_y_data === false || cfg.min_y_axis < lo)) lo = cfg.min_y_axis;
+        if (cfg.max_y_axis != null && (cfg.fit_y_data === false || cfg.max_y_axis > hi)) hi = cfg.max_y_axis;
+        ch.setOption({
+          animation: false, textStyle: { fontFamily: 'Roboto', color: css('--secondary-text-color') },
+          grid: { left: 40, right: 14, top: 30, bottom: 28 },
+          xAxis: { type: 'time', min: times[0], max: times.at(-1), splitNumber: 6,
+            axisLine: { show: false }, axisTick: { show: false },
+            splitLine: { show: true, lineStyle: { color: css('--grid') } },
+            axisLabel: { color: css('--secondary-text-color'), fontSize: 11, hideOverlap: true,
+              formatter: (v) => { const d = new Date(v); return d.getHours() === 0 ? '{b|Dec ' + d.getDate() + '}' : String(d.getHours()).padStart(2, '0') + ':00'; },
+              rich: { b: { fontWeight: 700, fontSize: 11, color: css('--primary-text-color') } } } },
+          yAxis: { type: 'value', min: lo, max: hi, name: '°C', nameGap: 12, nameTextStyle: { align: 'right', fontSize: 11 },
+            splitLine: { lineStyle: { color: css('--grid') } }, axisLabel: { fontSize: 11 } },
+          series: cfg.entities.map((e) => ({ type: 'line', showSymbol: false, lineStyle: { width: 1.5 }, color: e.color,
+            data: times.map((t, i) => [t, all[e.entity][1][i]]) })),
+        });
+      });
+      return card;
+    },
+  });
+
+  const hass = { states, callWS: async (m) => stats[m.statistic_id] };
+  const cards = {
+    indoor: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: { min_y_axis: 18, max_y_axis: 24 }, entities: Object.keys(R) },
+    outdoor: { title: 'Outside & cellar', icon: 'mdi:tree-outline', chart: { min_y_axis: -5, max_y_axis: 15 },
+      entities: [{ entity: 'sensor.outside', color: '#2a78d6' }, { entity: 'sensor.cellar', color: '#eb6834' }] },
+    rowsonly: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: false, entities: Object.keys(R) },
+  };
+  for (const k of (params.get('cards') || 'indoor').split(',')) {
+    const el = document.createElement('temp-range-card');
+    document.getElementById('stack').appendChild(el);
+    el.setConfig(cards[k]); el.hass = hass;
+  }
+</script>
+</body>
+</html>

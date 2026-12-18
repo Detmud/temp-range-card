@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bar" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#3987e5"/>
+      <stop offset="0.5" stop-color="#8a8781"/>
+      <stop offset="1" stop-color="#e0483e"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="#1f2226"/>
+  <g stroke="#ffffff" stroke-opacity="0.08" stroke-width="3">
+    <line x1="40" y1="64" x2="216" y2="64"/>
+    <line x1="40" y1="104" x2="216" y2="104"/>
+    <line x1="40" y1="144" x2="216" y2="144"/>
+  </g>
+  <g fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 128 C 70 128, 80 92, 108 96 S 140 136, 166 120 S 200 72, 216 76" stroke="#eb6834"/>
+    <path d="M40 146 C 72 146, 86 126, 112 132 S 150 152, 176 140 S 204 112, 216 114" stroke="#2a78d6"/>
+  </g>
+  <rect x="40" y="184" width="176" height="24" rx="12" fill="#ffffff" fill-opacity="0.10"/>
+  <rect x="64" y="184" width="132" height="24" rx="12" fill="url(#bar)"/>
+  <circle cx="150" cy="196" r="19" fill="#ffffff" stroke="#1f2226" stroke-width="6"/>
+</svg>

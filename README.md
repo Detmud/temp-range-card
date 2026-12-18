@@ -1,4 +1,4 @@
-# Temperature Range Card
+<p align="center"><img src="art/header.png" alt="Temperature Range Card" width="880"></p>
 
 Every room's last 24 hours on one scale: a temperature chart, and per room a min–max bar with the current reading. Humidity rides along where the sensor has it.
 
@@ -119,7 +119,7 @@ Default `stops` (°C): `[[14, '#1c5cab'], [17, '#3987e5'], [19, '#898781'], [21,
 
 | option | default | |
 |---|---|---|
-| `show_chart` | `true` | `false` hides the chart, and with it the colour swatches (they are its legend). `chart: false` does the same in YAML |
+| `show_chart` | `true` | `false` hides the chart, and with it the colour swatches (they are its legend). Icons keep their colour. `chart: false` does the same in YAML |
 | `chart` | – | options for Home Assistant's [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/): `min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …, plus `height` (px or CSS length; default: the chart picks its own) |
 
 ### Humidity

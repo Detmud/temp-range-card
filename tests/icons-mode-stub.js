@@ -33,7 +33,7 @@ const rows = (card) => [...card.shadowRoot.querySelectorAll('.row')].map((r) => 
   card.setConfig({ row_label: 'both', entities: ents }); card.hass = hass; await sleep(30);
   console.log('both mode first row:', rows(card)[0], '| width', card.shadowRoot.querySelector('.rows').style.getPropertyValue('--trc-name-width'), '(expect 100px)');
   card.setConfig({ row_label: 'icon', name_width: 30, show_chart: false, entities: ents }); card.hass = hass; await sleep(30);
-  console.log('icon + chart off:', rows(card)[0], '| width', card.shadowRoot.querySelector('.rows').style.getPropertyValue('--trc-name-width'), '(expect 30px, grey icon)');
+  console.log('icon + chart off:', rows(card)[0], '| width', card.shadowRoot.querySelector('.rows').style.getPropertyValue('--trc-name-width'), '(expect 30px, icon keeps the row colour)');
   card.setConfig({ entities: ents }); card.hass = hass; await sleep(30);
   console.log('default name mode:', rows(card)[0], '| swatches', card.shadowRoot.querySelectorAll('.sw').length);
   // remembered mode

@@ -1,4 +1,4 @@
-const VERSION = '0.5.0-beta.1';
+const VERSION = '0.5.0-beta.2';
 
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#c2255c', '#e87ba4', '#6250d6',
   '#70adfb', '#b45004', '#0f8b8d', '#9b59b6', '#898781'];
@@ -105,7 +105,7 @@ const FORM_HELPERS = {
   show_chart: 'Off: rows only, without the colour swatches.',
   height: 'Empty: the chart picks its own. 4 section rows = 248 px.',
   humidity: 'Humidity bar under each temperature bar, and a °C / % switch on the chart.',
-  chart_mode: 'Each device then remembers the last switch.',
+  chart_mode: 'Empty: °C. Each device then remembers the last switch.',
   humidity_scale_min: 'Empty: 30–70 %, widened to the data.',
 };
 
@@ -514,8 +514,7 @@ class TempRangeCard extends HTMLElement {
     if (c.row_label !== 'icon' && c.row_label !== 'both') {
       return `<div class="name" title="${esc(name)}">${c.chartOn ? `<span class="sw" style="background:${esc(r.color)}"></span>` : ''}${esc(name)}</div>`;
     }
-    const color = c.chartOn ? esc(r.color) : 'var(--secondary-text-color)';
-    return `<div class="name ic" title="${esc(name)}"><ha-icon icon="${esc(this._icon(r))}" style="color:${color}"></ha-icon>`
+    return `<div class="name ic" title="${esc(name)}"><ha-icon icon="${esc(this._icon(r))}" style="color:${esc(r.color)}"></ha-icon>`
       + `${c.row_label === 'both' ? `<span>${esc(name)}</span>` : ''}</div>`;
   }
 

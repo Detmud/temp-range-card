@@ -1,4 +1,4 @@
-const VERSION = '0.5.0-beta.2';
+const VERSION = '0.5.0';
 
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#c2255c', '#e87ba4', '#6250d6',
   '#70adfb', '#b45004', '#0f8b8d', '#9b59b6', '#898781'];

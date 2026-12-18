@@ -1,4 +1,4 @@
-const VERSION = '0.4.0';
+const VERSION = '0.5.0-beta.1';
 
 const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#c2255c', '#e87ba4', '#6250d6',
   '#70adfb', '#b45004', '#0f8b8d', '#9b59b6', '#898781'];
@@ -30,72 +30,82 @@ const colorAt = (stops, v) => {
 const tickStep = (span) => (span <= 6 ? 1 : span <= 12 ? 2 : span <= 30 ? 5 : 10);
 
 const num_box = (extra = {}) => ({ number: { mode: 'box', ...extra } });
+// Editor: sensors first, then header, rows, window; Scale, Chart and Humidity fold out.
 const FORM_SCHEMA = [
   { name: 'entities', required: true, selector: { object: {
     multiple: true, reorder: true, label_field: 'entity', description_field: 'name',
     fields: {
       entity: { label: 'Sensor', required: true, selector: { entity: { filter: { domain: 'sensor', device_class: 'temperature' } } } },
-      name: { label: 'Name', selector: { text: {} } },
+      name: { label: 'Name', description: 'Empty: the sensor name.', selector: { text: {} } },
+      icon: { label: 'Icon', description: "Used when rows show icons. Empty: the room's icon.", selector: { icon: {} } },
       color: { label: 'Colour', description: 'Chart line and swatch, hex, e.g. #2a78d6. Empty: built-in palette.', selector: { text: {} } },
+      humidity_entity: { label: 'Humidity sensor', description: 'Empty: the humidity sensor of the same device.', selector: { entity: { filter: { domain: 'sensor', device_class: 'humidity' } } } },
+      humidity: { label: 'Show humidity', default: true, selector: { boolean: {} } },
       min_entity: { label: 'Min sensor', description: 'Optional: min from this sensor instead of the statistics.', selector: { entity: { filter: { domain: 'sensor' } } } },
       max_entity: { label: 'Max sensor', description: 'Optional: max from this sensor instead of the statistics.', selector: { entity: { filter: { domain: 'sensor' } } } },
-      humidity_entity: { label: 'Humidity sensor', description: 'Empty: the humidity sensor of the same device.', selector: { entity: { filter: { domain: 'sensor', device_class: 'humidity' } } } },
-      humidity: { label: 'Humidity', description: 'Off: no humidity for this sensor.', default: true, selector: { boolean: {} } },
     },
   } } },
   { type: 'grid', name: '', schema: [{ name: 'title', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] },
   { type: 'grid', name: '', schema: [
+    { name: 'row_label', default: 'name', selector: { select: { mode: 'dropdown', options: [
+      { value: 'name', label: 'Name' }, { value: 'icon', label: 'Icon' }, { value: 'both', label: 'Icon and name' }] } } },
+    { name: 'name_width', selector: num_box({ min: 16, max: 300, unit_of_measurement: 'px' }) },
+  ] },
+  { type: 'grid', name: '', schema: [
     { name: 'hours', default: 24, selector: num_box({ min: 1, max: 240, unit_of_measurement: 'h' }) },
     { name: 'decimals', default: 1, selector: num_box({ min: 0, max: 2 }) },
   ] },
-  { type: 'grid', name: '', schema: [
-    { name: 'frame', default: true, selector: { boolean: {} } },
-    { name: 'show_chart', default: true, selector: { boolean: {} } },
+  { name: 'frame', default: true, selector: { boolean: {} } },
+  { type: 'expandable', name: '', title: 'Scale', schema: [
     { name: 'show_scale', default: true, selector: { boolean: {} } },
-  ] },
-  { type: 'grid', name: '', schema: [
-    { name: 'scale_min', selector: num_box({ step: 1 }) },
-    { name: 'scale_max', selector: num_box({ step: 1 }) },
-  ] },
-  { name: 'name_width', default: 100, selector: num_box({ min: 40, max: 300, unit_of_measurement: 'px' }) },
-  { type: 'expandable', name: 'chart', title: 'Chart', schema: [
     { type: 'grid', name: '', schema: [
+      { name: 'scale_min', selector: num_box({ step: 1 }) },
+      { name: 'scale_max', selector: num_box({ step: 1 }) },
+    ] },
+  ] },
+  { type: 'expandable', name: '', title: 'Chart', schema: [
+    { name: 'show_chart', default: true, selector: { boolean: {} } },
+    { type: 'grid', name: 'chart', schema: [
       { name: 'min_y_axis', selector: num_box({ step: 'any' }) },
       { name: 'max_y_axis', selector: num_box({ step: 'any' }) },
-    ] },
-    { type: 'grid', name: '', schema: [
       { name: 'fit_y_data', default: false, selector: { boolean: {} } },
       { name: 'height', selector: num_box({ min: 80, max: 1000, unit_of_measurement: 'px' }) },
     ] },
   ] },
   { type: 'expandable', name: '', title: 'Humidity', schema: [
-    { name: 'humidity', default: true, selector: { boolean: {} } },
+    { type: 'grid', name: '', schema: [
+      { name: 'humidity', default: true, selector: { boolean: {} } },
+      { name: 'chart_mode', default: 'temperature', selector: { select: { mode: 'dropdown', options: [
+        { value: 'temperature', label: 'Temperature' }, { value: 'humidity', label: 'Humidity' }] } } },
+    ] },
     { type: 'grid', name: '', schema: [
       { name: 'humidity_scale_min', selector: num_box({ min: 0, max: 100, unit_of_measurement: '%' }) },
       { name: 'humidity_scale_max', selector: num_box({ min: 0, max: 100, unit_of_measurement: '%' }) },
     ] },
-  ] },
-  { type: 'expandable', name: 'humidity_chart', title: 'Humidity chart', schema: [
-    { type: 'grid', name: '', schema: [
-      { name: 'min_y_axis', default: 30, selector: num_box({ step: 'any' }) },
-      { name: 'max_y_axis', default: 70, selector: num_box({ step: 'any' }) },
+    { type: 'grid', name: 'humidity_chart', schema: [
+      { name: 'min_y_axis', default: 30, selector: num_box({ step: 'any', unit_of_measurement: '%' }) },
+      { name: 'max_y_axis', default: 70, selector: num_box({ step: 'any', unit_of_measurement: '%' }) },
+      { name: 'fit_y_data', default: true, selector: { boolean: {} } },
     ] },
-    { name: 'fit_y_data', default: true, selector: { boolean: {} } },
   ] },
 ];
 const FORM_LABELS = {
-  entities: 'Temperature sensors', title: 'Title', icon: 'Icon', hours: 'Window', decimals: 'Decimals',
-  frame: 'Card frame', show_chart: 'Chart', show_scale: 'Scale row', scale_min: 'Scale min', scale_max: 'Scale max',
-  name_width: 'Name column', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height',
-  humidity: 'Humidity', humidity_scale_min: 'Humidity scale min', humidity_scale_max: 'Humidity scale max',
+  entities: 'Temperature sensors', title: 'Title', icon: 'Title icon', row_label: 'Rows show', name_width: 'Name column',
+  hours: 'Window', decimals: 'Decimals', frame: 'Card frame',
+  show_scale: 'Scale row', scale_min: 'Scale min', scale_max: 'Scale max',
+  show_chart: 'Chart', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height',
+  humidity: 'Humidity', chart_mode: 'Chart starts on', humidity_scale_min: 'Humidity scale min', humidity_scale_max: 'Humidity scale max',
 };
 const FORM_HELPERS = {
-  entities: 'Drag to reorder. Each sensor: name, colour, optional min/max sensors.',
+  entities: 'Drag to reorder. Per sensor: name, icon, colour, humidity, optional min/max sensors.',
+  row_label: 'Icons leave the bars more room on a phone.',
+  name_width: 'Empty: 100 px, 24 px with icons only.',
   frame: 'Turn off inside a section that has its own background.',
-  show_chart: 'Off: rows only, without the colour swatches.',
   scale_min: 'Empty: from the data.',
+  show_chart: 'Off: rows only, without the colour swatches.',
   height: 'Empty: the chart picks its own. 4 section rows = 248 px.',
-  humidity: 'A humidity bar under each temperature bar, and a °C / % switch for the chart. Sensors come from the same device unless set per sensor.',
+  humidity: 'Humidity bar under each temperature bar, and a °C / % switch on the chart.',
+  chart_mode: 'Each device then remembers the last switch.',
   humidity_scale_min: 'Empty: 30–70 %, widened to the data.',
 };
 
@@ -117,6 +127,9 @@ const STYLE = `
   .rows.loading { visibility: hidden; }
   .row { display: contents; cursor: pointer; }
   .name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--primary-text-color); }
+  .name.ic { display: flex; align-items: center; gap: 6px; }
+  .name.ic ha-icon { --mdc-icon-size: 18px; flex: none; }
+  .name.ic span { overflow: hidden; text-overflow: ellipsis; }
   .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
   .mn, .mx { font-size: 13px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
   .mn { text-align: right; }
@@ -171,12 +184,24 @@ class TempRangeCard extends HTMLElement {
     };
   }
 
+  // one temperature sensor per area, named after it (as the Overview does); else the first three
   static getStubConfig(hass) {
-    const ids = Object.keys(hass?.states || {}).filter((id) => {
-      const a = hass.states[id].attributes;
-      return id.startsWith('sensor.') && a.device_class === 'temperature' && a.state_class === 'measurement';
-    }).slice(0, 3);
-    return { entities: (ids.length ? ids : ['sensor.temperature']).map((entity) => ({ entity })) };
+    const st = hass?.states || {}, ents = hass?.entities || {}, devs = hass?.devices || {}, areas = hass?.areas || {};
+    const ids = Object.keys(st).filter((id) => {
+      const a = st[id].attributes;
+      return id.startsWith('sensor.') && a.device_class === 'temperature' && a.state_class === 'measurement'
+        && !ents[id]?.hidden && !ents[id]?.entity_category;
+    });
+    const byArea = new Map();
+    for (const id of ids) {
+      const e = ents[id];
+      const area = e?.area_id || (e?.device_id && devs[e.device_id]?.area_id);
+      if (area && areas[area] && !byArea.has(area)) byArea.set(area, id);
+    }
+    let rows = [...byArea].sort(([a], [b]) => String(areas[a].name).localeCompare(String(areas[b].name)))
+      .slice(0, 8).map(([area, entity]) => ({ entity, name: areas[area].name }));
+    if (!rows.length) rows = ids.slice(0, 3).map((entity) => ({ entity }));
+    return { entities: rows.length ? rows : [{ entity: 'sensor.temperature' }] };
   }
 
   setConfig(config) {
@@ -190,12 +215,17 @@ class TempRangeCard extends HTMLElement {
       o.hum = null;
       return o;
     });
-    this._config = { hours: 24, chart: true, show_scale: true, decimals: 1, name_width: 100, humidity: true, ...config };
+    this._config = { hours: 24, chart: true, show_scale: true, decimals: 1, humidity: true, row_label: 'name', ...config };
+    this._config.name_width = Number(config.name_width) || (this._config.row_label === 'icon' ? 24 : 100);
     this._config.chartOn = config.chart !== false && config.show_chart !== false;
     this._token += 1;
     this._stats = {};
     this._fetchedAt = 0;
     this._resolvedFor = {};
+    this._modeKey = 'temp-range-card:mode:' + (config.title || '') + ':' + this._rows.map((r) => r.entity).join(',');
+    let saved = null;
+    try { saved = window.localStorage.getItem(this._modeKey); } catch (e) { /* no storage */ }
+    this._wantMode = saved === 'hum' || saved === 'temp' ? saved : config.chart_mode === 'humidity' ? 'hum' : 'temp';
     this._mode = 'temp';
     this._html = null;
     this._ids = [];
@@ -238,7 +268,7 @@ class TempRangeCard extends HTMLElement {
       ? `<div class="header">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : ''}${esc(c.title)}${mode}</div>` : '';
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card class="${c.frame === false ? 'frameless' : ''}">${header}`
       + `<div class="chartbox"><div class="chart"></div>${header ? '' : mode}</div>`
-      + `<div class="rows" style="--trc-name-width:${Number(c.name_width) || 100}px"></div></ha-card>`;
+      + `<div class="rows" style="--trc-name-width:${c.name_width}px"></div></ha-card>`;
     this._chartEl = this.shadowRoot.querySelector('.chart');
     this._rowsEl = this.shadowRoot.querySelector('.rows');
     this._modeEl = this.shadowRoot.querySelector('.mode');
@@ -265,7 +295,7 @@ class TempRangeCard extends HTMLElement {
     this._charts = {};
     this._chartPending = {};
     this._chartEl.replaceChildren();
-    if (this._mode === 'hum' && !this._rows.some((r) => r.hum)) this._mode = 'temp';
+    this._mode = this._wantMode === 'hum' && this._rows.some((r) => r.hum) ? 'hum' : 'temp';
     this._syncMode();
   }
 
@@ -300,6 +330,8 @@ class TempRangeCard extends HTMLElement {
   _setMode(mode) {
     if (mode === this._mode) return;
     this._mode = mode;
+    this._wantMode = mode;
+    try { window.localStorage.setItem(this._modeKey, mode); } catch (e) { /* no storage */ }
     if (this._hass && !this._charts[mode] && !this._chartPending[mode]) this._makeChart(mode);
     else if (this._charts[mode]) this._charts[mode].hass = this._hass;
     this._syncMode();
@@ -460,7 +492,7 @@ class TempRangeCard extends HTMLElement {
         bars = `<div class="bars">${bar}${hbar}</div>`;
       }
       return `<div class="row" data-entity="${esc(r.entity)}">`
-        + `<div class="name" title="${esc(name)}">${c.chartOn ? `<span class="sw" style="background:${esc(r.color)}"></span>` : ''}${esc(name)}</div>`
+        + this._label(r, name)
         + `<div class="mn">${fmt(mn)}</div>${bars}`
         + `<div class="mx">${fmt(mx)}</div><div class="now">${nowCell}</div></div>`;
     }).join('');
@@ -475,6 +507,25 @@ class TempRangeCard extends HTMLElement {
       this._html = html;
       this._rowsEl.innerHTML = html;
     }
+  }
+
+  _label(r, name) {
+    const c = this._config;
+    if (c.row_label !== 'icon' && c.row_label !== 'both') {
+      return `<div class="name" title="${esc(name)}">${c.chartOn ? `<span class="sw" style="background:${esc(r.color)}"></span>` : ''}${esc(name)}</div>`;
+    }
+    const color = c.chartOn ? esc(r.color) : 'var(--secondary-text-color)';
+    return `<div class="name ic" title="${esc(name)}"><ha-icon icon="${esc(this._icon(r))}" style="color:${color}"></ha-icon>`
+      + `${c.row_label === 'both' ? `<span>${esc(name)}</span>` : ''}</div>`;
+  }
+
+  // row icon, else the room's icon, else the sensor's, else a thermometer
+  _icon(r) {
+    if (r.icon) return r.icon;
+    const h = this._hass;
+    const e = h.entities?.[r.entity];
+    const area = e?.area_id || (e?.device_id && h.devices?.[e.device_id]?.area_id);
+    return (area && h.areas?.[area]?.icon) || e?.icon || h.states[r.entity]?.attributes.icon || 'mdi:thermometer';
   }
 
   _scale(lo, hi, step) {

@@ -1,0 +1,17 @@
+unit with HTML (power card)        | img: false | now: 120.5 W<img src=x onerror="window.pwned=1"> | ticks: 2 | ws hours: 24 | fast: true 
+device_class with HTML, 2nd row    | img: false | now: 20.4° / 3.0° | ticks: 12 | ws hours: 24,24 | fast: true | warn: odd: not a temperature sensor. One sensor type per card (sensor_type).
+device_class with HTML, 1st row    | img: false | now: 3.0 x / 20.4 x | ticks: 12 | ws hours: 24,24 | fast: true | warn: temp: not a <img src=x onerror="window.pwned=1"> sensor. One sensor type per card (sensor_type).
+device_class "constructor"         | img: false | now: 7.0 u | ticks: 6 | ws hours: 24 | fast: true 
+decimals: -1                       | img: false | now: 20° | ticks: 6 | ws hours: 24 | fast: true 
+decimals: 500                      | img: false | now: 20.39999999999999857891° | ticks: 6 | ws hours: 24 | fast: true 
+decimals: "abc"                    | img: false | now: 20.4° | ticks: 6 | ws hours: 24 | fast: true 
+decimals: 1.7                      | img: false | now: 20.4° | ticks: 6 | ws hours: 24 | fast: true 
+decimals: "2"                      | img: false | now: 20.40° | ticks: 6 | ws hours: 24 | fast: true 
+scale_max: 1e12                    | img: false | now: 20.4° | ticks: 2 | ws hours: 24 | fast: true 
+scale_min/max as text              | img: false | now: 20.4° | ticks: 3 | ws hours: 24 | fast: true 
+hours: 0                           | img: false | now: 20.4° | ticks: 6 | ws hours: 24 | fast: true 
+hours: -5                          | img: false | now: 20.4° | ticks: 6 | ws hours: 24 | fast: true 
+hours: "x"                         | img: false | now: 20.4° | ticks: 6 | ws hours: 24 | fast: true 
+hours: "48"                        | img: false | now: 20.4° | ticks: 6 | ws hours: 48 | fast: true 
+pwned: false
+expect: never img or pwned; HTML shows as text; decimals clamped to 0..20 (1.7 -> 1); 1e12 scale has a handful of ticks; unusable hours -> 24, "48" -> 48; text scale_min -> from the data

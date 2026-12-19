@@ -111,7 +111,7 @@ Every option is optional except `entities`, and the visual editor offers the sam
 |---|---|---|
 | `show_scale` | `true` | scale row under the bars |
 | `scale_min`, `scale_max` | from the data | fixed scale; otherwise floor(lowest) … ceil(highest), ticks every 1/2/5/10° |
-| `stops` | see below | bar colours `[[temperature, '#hex'], …]`, interpolated (YAML only) |
+| `stops` | see below | bar colours `[[temperature, '#hex'], …]`, interpolated; hex colours only (YAML only) |
 
 Default `stops` (°C): `[[14, '#1c5cab'], [17, '#3987e5'], [19, '#898781'], [21, '#898781'], [23, '#e66767'], [26, '#c62f2f']]`. Sensors in °F get the same stops converted.
 
@@ -242,6 +242,7 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - **A humidity bar where none belongs** (e.g. a floor-heating thermostat that reports humidity): `humidity: false` on that row.
 - **A row shows a thermometer instead of the room icon.** The sensor (or its device) has no area, or the area has no icon: set `icon` on the row.
 - **The chart always starts on °C / %.** The last switch is remembered per browser and card; a private window or cleared site data starts on `chart_mode` again.
+- **Config error about `stops`.** Each entry needs a number and a hex colour: `[[14, '#1c5cab'], [26, '#c62f2f']]`. Colour names like `red` don't work there.
 - **The visual editor says the config is not supported.** The sensors are listed as bare ids (`- sensor.x`); write them as `- entity: sensor.x`. Or the card has `chart: false` (still fine in YAML); the editor needs `show_chart: false`.
 
 ## How it works

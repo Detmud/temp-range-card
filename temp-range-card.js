@@ -16,8 +16,12 @@ const hexRgb = (h) => {
   if (x.length === 3) x = x.split('').map((c) => c + c).join('');
   return [0, 2, 4].map((i) => parseInt(x.substr(i, 2), 16));
 };
+const rgb = (h) => `rgb(${hexRgb(h).join(',')})`;
+const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const validStops = (s) => Array.isArray(s) && s.length > 0 && s.every((p) => Array.isArray(p)
+  && ['number', 'string'].includes(typeof p[0]) && String(p[0]).trim() !== '' && Number.isFinite(Number(p[0])) && HEX.test(p[1]));
 const colorAt = (stops, v) => {
-  if (v <= stops[0][0]) return stops[0][1];
+  if (v <= stops[0][0]) return rgb(stops[0][1]);
   for (let i = 1; i < stops.length; i++) {
     if (v <= stops[i][0]) {
       const f = (v - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]);
@@ -25,7 +29,7 @@ const colorAt = (stops, v) => {
       return `rgb(${a.map((c, j) => Math.round(c + (b[j] - c) * f)).join(',')})`;
     }
   }
-  return stops[stops.length - 1][1];
+  return rgb(stops[stops.length - 1][1]);
 };
 const tickStep = (span) => (span <= 6 ? 1 : span <= 12 ? 2 : span <= 30 ? 5 : 10);
 
@@ -207,6 +211,9 @@ class TempRangeCard extends HTMLElement {
   setConfig(config) {
     if (!config || !Array.isArray(config.entities) || !config.entities.length) {
       throw new Error('entities: list at least one temperature sensor');
+    }
+    if (config.stops != null && !validStops(config.stops)) {
+      throw new Error("stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]");
     }
     this._rows = config.entities.map((e, i) => {
       const o = typeof e === 'string' ? { entity: e } : { ...e };

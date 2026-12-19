@@ -16,6 +16,9 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 - **Chart → Chart points** sets the chart's period; empty smooths long windows, Hour turns that off.
 - **Decimals** and **Window** have no fixed default in the form any more: empty is 1 decimal (0 on humidity, battery, CO2 and PM2.5 cards) and 24 h (30 days on battery cards).
 
+### Docs
+- README header: Temperature Range Card\*, and the gallery has a battery card and CO2 / PM2.5 cards.
+
 ### Upgrading
 Nothing to change. A card whose first sensor is a humidity, battery, CO2 or other non-temperature sensor now renders as that type (before it used temperature colours and `°`). Scales wider than 60 get a tick every 20 instead of every 10; scales reaching 100 or more get at most 3 labels.
 

@@ -43,6 +43,11 @@ Same card, different options. Demo data, invented.
 <td><img alt="Rows only, no chart" src="gallery-rows-only.png"><br><code>show_chart: false</code></td>
 <td><img alt="Icon and name, no chart, light theme" src="gallery-icon-name-light.png"><br><code>row_label: both</code>, no chart, light theme</td>
 </tr>
+<tr>
+<td valign="top"><img alt="Battery card over 30 days: low levels in amber and red, a recharged picture frame, a replaced battery" src="gallery-battery.png"><br>Batteries: <code>sensor_type: battery</code>, 30 days</td>
+<td valign="top"><img alt="CO2 and PM2.5 cards over 24 hours, high readings in amber and red" src="gallery-air.png"><br>CO2 and PM2.5, <code>row_label: both</code></td>
+<td></td>
+</tr>
 </table>
 
 On a wider screen the bars get the extra room:

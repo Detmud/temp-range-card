@@ -3,7 +3,7 @@ device_class with HTML, 2nd row    | img: false | now: 20.4° / 3.0° | ticks: 1
 device_class with HTML, 1st row    | img: false | now: 3.0 x / 20.4 x | ticks: 12 | ws hours: 24,24 | fast: true | warn: temp: not a <img src=x onerror="window.pwned=1"> sensor. One sensor type per card (sensor_type).
 device_class "constructor"         | img: false | now: 7.0 u | ticks: 6 | ws hours: 24 | fast: true 
 decimals: -1                       | img: false | now: 20° | ticks: 6 | ws hours: 24 | fast: true 
-decimals: 500                      | img: false | now: 20.39999999999999857891° | ticks: 6 | ws hours: 24 | fast: true 
+decimals: 500                      | img: false | now: 20.40000000000000000000° | ticks: 6 | ws hours: 24 | fast: true 
 decimals: "abc"                    | img: false | now: 20.4° | ticks: 6 | ws hours: 24 | fast: true 
 decimals: 1.7                      | img: false | now: 20.4° | ticks: 6 | ws hours: 24 | fast: true 
 decimals: "2"                      | img: false | now: 20.40° | ticks: 6 | ws hours: 24 | fast: true 

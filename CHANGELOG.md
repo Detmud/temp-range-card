@@ -16,6 +16,7 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 - **`hours` up to a year.** Long charts are smoothed (daily past 10 days, weekly past 90); `chart: { period: hour }` turns that off.
 
 ### Fixed
+- Numbers follow your number format in the profile, like Home Assistant's own cards: decimal comma, thousands separators (`1.850 ppm`), or none. Without `decimals`, a sensor's display precision (entity settings) sets its decimals.
 - Units and device classes from sensors are no longer written into the page as given (beta.1 showed the unit of non-temperature sensors unescaped).
 - A sensor whose device class matches a built-in JavaScript name (`constructor`, …) no longer stops the card from drawing.
 - Numbers typed in YAML that the card cannot use fall back to the default instead of breaking it: `decimals` outside 0–20, `hours` of 0 or less, text in `hours`, `decimals` or the scale options. A huge `scale_max` no longer draws millions of ticks.
@@ -30,6 +31,7 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 
 ### Upgrading
 - No config changes needed.
+- Numbers may look different: decimal comma and thousands separators per your profile; sensors with a display precision show that many decimals unless `decimals` is set.
 - A card whose first sensor is not a temperature sensor now renders as that type.
 - Wide scales show fewer tick labels.
 

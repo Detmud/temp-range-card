@@ -45,6 +45,22 @@ const tickStep = (span, n = 6) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 200
 const chartPeriod = (hours) => (hours <= 240 ? '5minute' : hours <= 2160 ? 'day' : 'week');
 const SENSOR_TYPES = ['temperature', 'humidity', ...Object.keys(PROFILES)];
 const profile = (kind) => (Object.hasOwn(PROFILES, kind) ? PROFILES[kind] : undefined);
+// Numbers as Home Assistant's own cards show them: the user's number format (profile), fixed decimals when given.
+const NUMBER_LOCALES = { comma_decimal: ['en-US', 'en'], decimal_comma: ['de', 'es', 'it'], space_comma: ['fr', 'sv', 'cs'], quote_decimal: ['de-CH'], system: undefined };
+const numberFormats = new Map();
+const formatNum = (v, locale, digits) => {
+  const none = locale?.number_format === 'none';
+  const lang = none ? 'en-US' : Object.hasOwn(NUMBER_LOCALES, locale?.number_format) ? NUMBER_LOCALES[locale.number_format] : locale?.language;
+  const opts = digits == null ? { maximumFractionDigits: 2 } : { minimumFractionDigits: digits, maximumFractionDigits: digits };
+  if (none) opts.useGrouping = false;
+  const key = JSON.stringify([lang, opts]);
+  if (!numberFormats.has(key)) {
+    let f;
+    try { f = new Intl.NumberFormat(lang, opts); } catch (e) { f = new Intl.NumberFormat('en-US', opts); }
+    numberFormats.set(key, f);
+  }
+  return numberFormats.get(key).format(v);
+};
 const list = (v) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(String));
 // What an action target reaches: entity_id directly; floor_id, area_id, device_id, label_id indirectly (labels on
 // entities, devices and areas; an entity's own area wins over its device's). Like HA, indirect matches skip hidden
@@ -563,7 +579,13 @@ class TempRangeCard extends HTMLElement {
     const unit = rows.find((x) => x.s)?.s.attributes.unit_of_measurement;
     const isHum = this._kind === 'humidity', isTemp = this._kind === 'temperature', P = profile(this._kind);
     const band = c.humidity_comfort || HUM_COMFORT;
-    const fmt = (v) => (v === null ? '–' : v.toFixed(c.decimals ?? (isHum || P ? 0 : 1)));
+    // decimals: the card's option, else the sensor's display precision (entity settings), else 1 (0 on humidity and presets)
+    const loc = this._hass.locale || { language: this._hass.language };
+    const ents = this._hass.entities || {};
+    const digits = (id, dflt) => c.decimals ?? ents[id]?.display_precision ?? dflt;
+    const fmt = (v, id) => (v === null ? '–' : formatNum(v, loc, digits(id, isHum || P ? 0 : 1)));
+    const fmtH = (v, id) => (v === null ? '–' : formatNum(v, loc, ents[id]?.display_precision ?? 0));
+    const tickFmt = (t) => formatNum(t, loc);
     let T, stops, suffix;
     if (isHum) {
       T = this._humScale(rows.flatMap((x) => [x.mn, x.mx, x.now]), band, c.humidity_scale_min ?? c.scale_min, c.humidity_scale_max ?? c.scale_max);
@@ -588,22 +610,22 @@ class TempRangeCard extends HTMLElement {
 
     let html = rows.map(({ r, now, mn, mx, h, name }) => {
       const bar = `<div class="bar">${T.ticks}${isHum ? bandDiv(T) : ''}${this._seg(T, stops, mn, mx, r.color)}${now !== null ? `<div class="dot" style="left:${T.pos(now)}%"></div>` : ''}</div>`;
-      let bars = bar, nowCell = now === null ? '–' : fmt(now) + suffix;
+      let bars = bar, nowCell = now === null ? '–' : fmt(now, r.entity) + suffix;
       if (H) {
         let hbar = '<div class="hbar none"></div>';
         if (h) {
-          const tip = `Humidity ${h.mn === null ? '–' : Math.round(h.mn)}–${h.mx === null ? '–' : Math.round(h.mx)} %`;
+          const tip = `Humidity ${fmtH(h.mn, r.hum)}–${fmtH(h.mx, r.hum)} %`;
           hbar = `<div class="hbar" data-entity="${esc(r.hum)}" title="${tip}">`
             + bandDiv(H)
             + `${this._seg(H, H.stops, h.mn, h.mx)}${h.now !== null ? `<div class="dot" style="left:${H.pos(h.now)}%"></div>` : ''}</div>`;
-          nowCell = `<span>${nowCell}</span><span class="hnow${wetness(h.now, H)}" data-entity="${esc(r.hum)}">${h.now === null ? '–' : Math.round(h.now) + ' %'}</span>`;
+          nowCell = `<span>${nowCell}</span><span class="hnow${wetness(h.now, H)}" data-entity="${esc(r.hum)}">${h.now === null ? '–' : fmtH(h.now, r.hum) + ' %'}</span>`;
         }
         bars = `<div class="bars">${bar}${hbar}</div>`;
       }
       return `<div class="row" data-entity="${esc(r.entity)}">`
         + this._label(r, name)
-        + `<div class="mn">${fmt(mn)}</div>${bars}`
-        + `<div class="mx">${fmt(mx)}</div><div class="now${isHum ? wetness(now, T) : ''}"${tint(now)}>${nowCell}</div></div>`;
+        + `<div class="mn">${fmt(mn, r.entity)}</div>${bars}`
+        + `<div class="mx">${fmt(mx, r.entity)}</div><div class="now${isHum ? wetness(now, T) : ''}"${tint(now)}>${nowCell}</div></div>`;
     }).join('');
     // one type per card: other-type sensors still render, with a hint (sensors without a device_class are fine)
     const other = rows.filter((x) => x.s?.attributes.device_class && x.s.attributes.device_class !== this._kind);
@@ -612,8 +634,8 @@ class TempRangeCard extends HTMLElement {
     }
     if (!rows.length) html = '<div class="warn">No sensors match include.</div>';
     if (c.show_scale && rows.length) {
-      html += `<div class="axis">${T.labels(isHum || (!isTemp && unit === '%') ? ' %' : '')}</div>`;
-      if (H) html += `<div class="axis haxis">${H.labels(' %')}</div>`;
+      html += `<div class="axis">${T.labels(isHum || (!isTemp && unit === '%') ? ' %' : '', tickFmt)}</div>`;
+      if (H) html += `<div class="axis haxis">${H.labels(' %', tickFmt)}</div>`;
     }
     this._rowsEl.classList.toggle('hum', !!H);
     this._modeEl.classList.toggle('on', !!(c.chartOn && H));
@@ -661,7 +683,7 @@ class TempRangeCard extends HTMLElement {
     return {
       pos,
       ticks: marks.map((t) => `<div class="tick" style="left:${pos(t)}%"></div>`).join(''),
-      labels: (last = '') => marks.map((t, i) => `<span style="left:${pos(t)}%">${t}${i === marks.length - 1 ? last : ''}</span>`).join(''),
+      labels: (last = '', f = String) => marks.map((t, i) => `<span style="left:${pos(t)}%">${f(t)}${i === marks.length - 1 ? last : ''}</span>`).join(''),
     };
   }
 

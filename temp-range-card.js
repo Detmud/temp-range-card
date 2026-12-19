@@ -39,10 +39,12 @@ const colorAt = (stops, v) => {
   return rgb(stops[stops.length - 1][1]);
 };
 // at most n ticks; 3- and 4-digit labels (battery, CO2) get 3 so they fit a narrow column
-const tickStep = (span, n = 6) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => span / s <= n) || 5000;
+const tickStep = (span, n = 6) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => span / s <= n)
+  || (span / 5000 <= n ? 5000 : 10 ** Math.ceil(Math.log10(span / n))); // huge scale_max: still at most n ticks
 // 5-minute statistics are kept for 10 days by default; longer windows draw daily, past 90 days weekly means (smooth lines)
 const chartPeriod = (hours) => (hours <= 240 ? '5minute' : hours <= 2160 ? 'day' : 'week');
 const SENSOR_TYPES = ['temperature', 'humidity', ...Object.keys(PROFILES)];
+const profile = (kind) => (Object.hasOwn(PROFILES, kind) ? PROFILES[kind] : undefined);
 const list = (v) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(String));
 // What an action target reaches: entity_id directly; floor_id, area_id, device_id, label_id indirectly (labels on
 // entities, devices and areas; an entity's own area wins over its device's). Like HA, indirect matches skip hidden
@@ -273,6 +275,14 @@ class TempRangeCard extends HTMLElement {
     this._kind = config.sensor_type || 'temperature';
     this._config = { chart: true, show_scale: true, humidity: true, row_label: 'name', ...config };
     this._config.name_width = Number(config.name_width) || (this._config.row_label === 'icon' ? 24 : 100);
+    // numbers typed in YAML (the editor limits them): unusable values fall back to the default instead of breaking the card
+    for (const k of ['scale_min', 'scale_max', 'humidity_scale_min', 'humidity_scale_max', 'hours', 'decimals']) {
+      const v = config[k];
+      if (v == null) continue;
+      const n = typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN;
+      this._config[k] = Number.isFinite(n) && (k !== 'hours' || n > 0) ? n : undefined;
+    }
+    if (this._config.decimals != null) this._config.decimals = Math.min(20, Math.max(0, Math.trunc(this._config.decimals)));
     this._config.chartOn = config.chart !== false && config.show_chart !== false;
     this._token += 1;
     this._stats = {};
@@ -415,7 +425,7 @@ class TempRangeCard extends HTMLElement {
   }
 
   _hours() {
-    return this._config.hours ?? PROFILES[this._kind]?.hours ?? 24;
+    return this._config.hours ?? profile(this._kind)?.hours ?? 24;
   }
 
   _setMode(mode) {
@@ -441,7 +451,7 @@ class TempRangeCard extends HTMLElement {
       const c = this._config;
       const { height, ...opts } = typeof c.chart === 'object' ? c.chart : {};
       if (!opts.period) delete opts.period; // cleared in the editor: back to the window's own period
-      const hours = this._hours(), P = PROFILES[this._kind] || {};
+      const hours = this._hours(), P = profile(this._kind) || {};
       const base0 = { ...CHART_DEFAULTS, period: chartPeriod(hours), days_to_show: hours / 24 };
       let cfg;
       // the % chart of a temperature card (its rows' humidity twins), or the only chart of a humidity card
@@ -551,7 +561,7 @@ class TempRangeCard extends HTMLElement {
     const c = this._config;
     const rows = this._values();
     const unit = rows.find((x) => x.s)?.s.attributes.unit_of_measurement;
-    const isHum = this._kind === 'humidity', isTemp = this._kind === 'temperature', P = PROFILES[this._kind];
+    const isHum = this._kind === 'humidity', isTemp = this._kind === 'temperature', P = profile(this._kind);
     const band = c.humidity_comfort || HUM_COMFORT;
     const fmt = (v) => (v === null ? '–' : v.toFixed(c.decimals ?? (isHum || P ? 0 : 1)));
     let T, stops, suffix;
@@ -566,7 +576,7 @@ class TempRangeCard extends HTMLElement {
       const hi = c.scale_max ?? P?.max ?? Math.max(highs.length ? Math.ceil(Math.max(...highs)) : lo + 2, lo + 2);
       T = this._scale(lo, hi, tickStep(hi - lo || 1, hi >= 100 ? 3 : 6));
       stops = c.stops || (!isTemp ? P?.stops : unit === '°F' ? STOPS_C.map(([t, col]) => [t * 9 / 5 + 32, col]) : STOPS_C);
-      suffix = !isTemp ? (unit ? ` ${unit}` : '') : unit === 'K' ? ' K' : '°';
+      suffix = !isTemp ? (unit ? ` ${esc(unit)}` : '') : unit === 'K' ? ' K' : '°';
     }
     const bandDiv = (S) => `<div class="band" style="left:${S.pos(S.band[0])}%;width:${S.pos(S.band[1]) - S.pos(S.band[0])}%"></div>`;
     const wetness = (v, S) => (v === null ? '' : v < S.band[0] ? ' dry' : v > S.band[1] ? ' wet' : '');
@@ -598,7 +608,7 @@ class TempRangeCard extends HTMLElement {
     // one type per card: other-type sensors still render, with a hint (sensors without a device_class are fine)
     const other = rows.filter((x) => x.s?.attributes.device_class && x.s.attributes.device_class !== this._kind);
     if (other.length) {
-      html += `<div class="warn">${esc(other.map((x) => x.name).join(', '))}: not a ${this._kind} sensor. One sensor type per card (sensor_type).</div>`;
+      html += `<div class="warn">${esc(other.map((x) => x.name).join(', '))}: not a ${esc(this._kind)} sensor. One sensor type per card (sensor_type).</div>`;
     }
     if (!rows.length) html = '<div class="warn">No sensors match include.</div>';
     if (c.show_scale && rows.length) {
@@ -630,7 +640,7 @@ class TempRangeCard extends HTMLElement {
     const e = h.entities?.[r.entity];
     const area = e?.area_id || (e?.device_id && h.devices?.[e.device_id]?.area_id);
     return (area && h.areas?.[area]?.icon) || e?.icon || h.states[r.entity]?.attributes.icon
-      || (this._kind === 'humidity' ? 'mdi:water-percent' : PROFILES[this._kind]?.icon || (this._kind === 'temperature' ? 'mdi:thermometer' : 'mdi:gauge'));
+      || (this._kind === 'humidity' ? 'mdi:water-percent' : profile(this._kind)?.icon || (this._kind === 'temperature' ? 'mdi:thermometer' : 'mdi:gauge'));
   }
 
   // humidity scale: 30–70 % (comfort band ± 10), widened to the data in steps of 10 (20 when wide)

@@ -81,6 +81,15 @@
     'sensor.picture_frame_battery': ['Picture frame', level((x) => { const c = (x * 30 + 3) % 9 / 9; return 100 - 72 * c + 3 * (rnd() - 0.5); })],
     'sensor.kids_thermometer_battery': ['Thermometer', level((x) => (x < 0.6 ? 14 - 8 * x : 100 - 2 * (x - 0.6)))],
   };
+  // e-ink picture frames: 180 days hourly, recharged every 7–10 weeks, readings that jump around (invented)
+  const H6 = 180 * 24, LONG6 = Array.from({ length: H6 }, (_, i) => end - (H6 - 1 - i) * 3600000);
+  const frame = (period, phase, low) => Array.from({ length: H6 }, (_, i) => { const c = ((i / 24 + phase) % period) / period;
+    let v = 97 - (97 - low) * c + (rnd() - 0.5) * 1.6; if (rnd() < 0.012) v -= 3 + rnd() * 5; return Math.max(0, Math.min(100, Math.round(v))); });
+  const FRAMES = {
+    'sensor.hallway_frame_battery': ['Hallway', frame(55, 10, 18)],
+    'sensor.kitchen_frame_battery': ['Kitchen', frame(48, 30, 25)],
+    'sensor.studio_frame_battery': ['Studio', frame(70, 20, 12)],
+  };
   const sleep = (h, out = 31.5) => { const x = h < 12 ? h + 24 : h; return x >= 22.5 && x <= out ? (x - 22.5) / (out - 22.5) : 0; };
   const CO2 = {
     'sensor.bedroom_co2': ['Bedroom', series(560, (h) => 1350 * sleep(h), 40)],
@@ -94,7 +103,7 @@
     'sensor.bedroom_pm25': ['Bedroom', series(3, () => 0, 0.8)],
     'sensor.outside_pm25': ['Outside', series(13, (h) => 4 * Math.cos((h - 8) / 24 * 2 * Math.PI), 1.5)],
   };
-  const OTHER = [[BAT, 'battery', '%'], [CO2, 'carbon_dioxide', 'ppm'], [PM, 'pm25', 'µg/m³']];
+  const OTHER = [[BAT, 'battery', '%'], [FRAMES, 'battery', '%'], [CO2, 'carbon_dioxide', 'ppm'], [PM, 'pm25', 'µg/m³']];
   const states = {}, stats = {};
   for (const [id, [name, v]] of Object.entries(all)) {
     states[id] = { entity_id: id, state: String(v.at(-1)), attributes: { friendly_name: name, unit_of_measurement: '°C', device_class: 'temperature', state_class: 'measurement' } };
@@ -110,6 +119,7 @@
       const v = raw.map((x) => Math.max(0, Math.round(x)));
       all[id] = [name, v];
       if (group === BAT) TIMES[id] = LONG;
+      if (group === FRAMES) TIMES[id] = LONG6;
       states[id] = { entity_id: id, state: String(v.at(-1)), attributes: { friendly_name: name, unit_of_measurement, device_class, state_class: 'measurement' } };
       stats[id] = { min: Math.min(...v), max: Math.max(...v) };
     }
@@ -175,6 +185,8 @@
     rowsonly: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: false, entities: Object.keys(R) },
     humidity: { title: 'Humidity', icon: 'mdi:home-thermometer', entities: Object.keys(RH).filter((id) => id !== 'sensor.outside_humidity') },
     battery: { title: 'Batteries', icon: 'mdi:battery', entities: Object.keys(BAT) },
+    frames: { title: 'Picture frames', icon: 'mdi:battery', hours: 4320, entities: Object.keys(FRAMES) },
+    framesraw: { title: 'Picture frames', icon: 'mdi:battery', hours: 4320, chart: { period: 'hour' }, entities: Object.keys(FRAMES) },
     co2: { title: 'CO2', icon: 'mdi:molecule-co2', row_label: 'both', entities: Object.keys(CO2) },
     pm25: { title: 'PM2.5', row_label: 'both', entities: Object.keys(PM).map((entity) => (entity === 'sensor.outside_pm25' ? { entity, icon: 'mdi:tree' } : { entity })) },
     upstairs: { title: 'Upstairs', icon: 'mdi:home-thermometer', chart: { min_y_axis: 18, max_y_axis: 24 }, include: { floor_id: 'upstairs' } },

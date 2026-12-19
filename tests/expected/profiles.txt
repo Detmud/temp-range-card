@@ -5,14 +5,14 @@ battery (from device_class):
   axis: 0 50 100 % | warn: -
   window 720 h | chart {"period":"day","days":30,"min":0,"max":100} | units null
 CO2:
-  office_co2 | 480 1850 | now 1240 ppm rgb(171, 136, 89) | seg rgb(137,135,129), rgb(137,135,129), rgb(160,136,102), rgb(208,137,46), rgb(201,74,47))
-  bedroom_co2 | 450 1320 | now 610 ppm  | seg rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(152,136,112), rgb(182,137,76))
-  axis: 500 1000 1500 | warn: -
+  office_co2 | 480 1,850 | now 1,240 ppm rgb(171, 136, 89) | seg rgb(137,135,129), rgb(137,135,129), rgb(160,136,102), rgb(208,137,46), rgb(201,74,47))
+  bedroom_co2 | 450 1,320 | now 610 ppm  | seg rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(152,136,112), rgb(182,137,76))
+  axis: 500 1,000 1,500 | warn: -
   window 24 h | chart {"period":"5minute","days":1,"min":400}
 CO2 up to 4296 ppm (3 ticks at most, also battery):
-  office_co2 | 480 1850 | now 1240 ppm rgb(171, 136, 89) | seg rgb(137,135,129), rgb(137,135,129), rgb(160,136,102), rgb(208,137,46), rgb(201,74,47))
-  kids_co2 | 510 4296 | now 1700 ppm rgb(204, 102, 46) | seg rgb(137,135,129), rgb(202,138,53), rgb(198,47,47), rgb(198,47,47), rgb(198,47,47))
-  axis: 2000 4000 | warn: -
+  office_co2 | 480 1,850 | now 1,240 ppm rgb(171, 136, 89) | seg rgb(137,135,129), rgb(137,135,129), rgb(160,136,102), rgb(208,137,46), rgb(201,74,47))
+  kids_co2 | 510 4,296 | now 1,700 ppm rgb(204, 102, 46) | seg rgb(137,135,129), rgb(202,138,53), rgb(198,47,47), rgb(198,47,47), rgb(198,47,47))
+  axis: 2,000 4,000 | warn: -
 PM2.5:
   living_pm25 | 4 31 | now 9 µg/m³  | seg rgb(137,135,129), rgb(137,135,129), rgb(155,136,108), rgb(203,138,52), rgb(202,83,47))
   axis: 0 10 20 30 | warn: -
@@ -28,9 +28,9 @@ include label + sensor_type battery + hours 2400:
   axis: 0 50 100 % | warn: -
   window 2400 h | chart {"period":"week","days":100,"min":0,"max":100}
 mixed:
-  office_co2 | 480 1850 | now 1240 ppm rgb(171, 136, 89) | seg rgb(137,135,129), rgb(137,135,129), rgb(160,136,102), rgb(208,137,46), rgb(201,74,47))
+  office_co2 | 480 1,850 | now 1,240 ppm rgb(171, 136, 89) | seg rgb(137,135,129), rgb(137,135,129), rgb(160,136,102), rgb(208,137,46), rgb(201,74,47))
   Door | 63 66 | now 64 ppm  | seg rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129))
-  axis: 500 1000 1500 | warn: Door: not a carbon_dioxide sensor. One sensor type per card (sensor_type).
+  axis: 500 1,000 1,500 | warn: Door: not a CO2 sensor. One sensor type per card (sensor_type).
 own stops, decimals, scale_min, hours:
   door_battery | 63.0 66.0 | now 64.0 %  | seg rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129))
   axis: 60 80 100 % | warn: -

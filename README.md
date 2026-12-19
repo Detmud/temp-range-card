@@ -124,7 +124,7 @@ Rows from areas, floors, labels or devices, so a new sensor shows up without edi
 | `row_label` | `name` | `name`, `icon` (the row's icon instead of the name; name on hover) or `both` |
 | `name_width` | `100`, with `icon` `24` | name column in px; cards with the same width line up |
 | `hours` | `24`, battery cards `720` (30 days) | window for min/max and the chart, up to a year; past 10 days the chart draws daily, past 90 days weekly means |
-| `decimals` | `1`; humidity, battery, CO2 and PM2.5 cards `0` | |
+| `decimals` | the sensor's display precision, else `1`; humidity, battery, CO2 and PM2.5 cards `0` | |
 | `frame` | `true` | `false` drops the card's background, border and padding |
 
 ### Scale
@@ -170,6 +170,19 @@ Any sensor with `state_class: measurement` works: Home Assistant keeps min/max s
 | anything else (`power`, `illuminance`, `pressure`, `signal_strength`, `distance`, …) | the row colour | from the data | 24 h |
 
 On the first three the reading takes the bar colour once it leaves the grey. `stops`, `scale_min`/`scale_max`, `hours` and `decimals` override all of it. Not suited: counters (`energy`, `gas`, `water`, `volume`, `monetary`; their min/max is just the start and end of the window, use a `utility_meter` or `derivative` helper instead), `wind_direction` (an angle: 350° and 10° are neighbours), and sensors without a state class.
+
+### Theme
+
+Colours follow your theme (`primary-color`, `divider-color`, `secondary-background-color`, the text colours). Four more can be set in a theme (without the leading `--`):
+
+| variable | default | |
+|---|---|---|
+| `trc-dry-color` | `#d08a2e` | humidity reading below the comfort band |
+| `trc-wet-color` | `#3987e5` | humidity reading above it |
+| `trc-dot-color` | `#fff` | the dot for the current reading |
+| `trc-dot-ring-color` | `rgba(0, 0, 0, 0.45)` | the ring around that dot |
+
+Bar colours come from `stops`.
 
 ## Examples
 
@@ -339,7 +352,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md). Bugs and ideas: [ope
 
 ## How it's built
 
-- **Small on purpose.** One file, `temp-range-card.js`, about 700 lines: no build step, no dependencies, not minified. What HACS installs is the file you can read here.
+- **Small on purpose.** One file, `temp-range-card.js`, about 800 lines including the German texts: no build step, no dependencies, not minified. What HACS installs is the file you can read here.
 - **Talks only to Home Assistant**, through the frontend's own connection: one websocket command for min and max, plus Home Assistant's own chart card. No other requests, no `eval`, no service calls. Details and how to report a problem: [SECURITY.md](SECURITY.md).
 - **Configs keep working.** Options are only added, never renamed or removed; `tests/compat.js` runs configs from every earlier version.
 - **Written with AI assistance** (Claude); the commits say so. The maintainer decides what goes in; every change runs the tests, and releases are tried on a real Home Assistant before they go final.

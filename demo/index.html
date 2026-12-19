@@ -177,7 +177,9 @@
     },
   });
 
-  const hass = { states, entities, devices, areas, callWS: async (m) => stats[m.statistic_id] };
+  const lang = params.get('lang') || 'en'; // &lang=de: German texts and number format
+  document.documentElement.lang = lang;
+  const hass = { states, entities, devices, areas, language: lang, locale: { language: lang, number_format: 'language' }, callWS: async (m) => stats[m.statistic_id] };
   const cards = {
     indoor: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: { min_y_axis: 18, max_y_axis: 24 }, entities: Object.keys(R) },
     outdoor: { title: 'Outside & cellar', icon: 'mdi:tree-outline', chart: { min_y_axis: -5, max_y_axis: 15 },

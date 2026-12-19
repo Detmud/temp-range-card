@@ -1,6 +1,6 @@
 const { chromium } = require(process.argv[2] + '/node_modules/playwright');
 (async () => {
-  const b = await chromium.launch({ executablePath: process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell' });
+  const b = await chromium.launch({ executablePath: process.env.TRC_CHROME || process.env.HOME + '/.cache/ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell' });
   const p = await b.newPage({ viewport: { width: 1000, height: 1600 }, deviceScaleFactor: 2 });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
   for (const [q, out] of process.argv.slice(3).map((a) => a.split('@'))) {

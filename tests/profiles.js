@@ -9,12 +9,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const s = (id, v, dc, unit) => ({ entity_id: id, state: String(v), attributes: { friendly_name: id.split('.')[1], unit_of_measurement: unit, ...(dc ? { device_class: dc } : {}), state_class: 'measurement' } });
 const states = Object.fromEntries([
   s('sensor.frame_battery', 12, 'battery', '%'), s('sensor.door_battery', 64, 'battery', '%'), s('sensor.remote_battery', 27, 'battery', '%'),
-  s('sensor.office_co2', 1240, 'carbon_dioxide', 'ppm'), s('sensor.bedroom_co2', 610, 'carbon_dioxide', 'ppm'),
+  s('sensor.office_co2', 1240, 'carbon_dioxide', 'ppm'), s('sensor.bedroom_co2', 610, 'carbon_dioxide', 'ppm'), s('sensor.kids_co2', 1700, 'carbon_dioxide', 'ppm'),
   s('sensor.living_pm25', 9, 'pm25', 'µg/m³'),
   s('sensor.desk_power', 85.4, 'power', 'W'), s('sensor.tv_power', 3.2, 'power', 'W'),
 ].map((x) => [x.entity_id, x]));
 const stats = { 'sensor.frame_battery': [12, 19], 'sensor.door_battery': [63, 66], 'sensor.remote_battery': [26, 31],
-  'sensor.office_co2': [480, 1850], 'sensor.bedroom_co2': [450, 1320], 'sensor.living_pm25': [4, 31],
+  'sensor.office_co2': [480, 1850], 'sensor.bedroom_co2': [450, 1320], 'sensor.kids_co2': [510, 4296], 'sensor.living_pm25': [4, 31],
   'sensor.desk_power': [0.4, 120], 'sensor.tv_power': [0.5, 140] };
 const ws = [];
 const hass = {
@@ -31,7 +31,7 @@ const mk = async (cfg) => {
 const show = (card) => {
   const r = card.shadowRoot;
   return [...r.querySelectorAll('.row')].map((row) => `${row.querySelector('.name').textContent} | ${row.querySelector('.mn').textContent} ${row.querySelector('.mx').textContent}`
-    + ` | now ${row.querySelector('.now').textContent} | seg ${row.querySelector('.seg')?.style.background.replace(/linear-gradient\(to right, /, '').slice(0, 90)}`).join('\n  ')
+    + ` | now ${row.querySelector('.now').textContent} ${row.querySelector('.now').style.color || ''} | seg ${row.querySelector('.seg')?.style.background.replace(/linear-gradient\(to right, /, '').slice(0, 90)}`).join('\n  ')
     + `\n  axis: ${[...r.querySelectorAll('.axis span')].map((x) => x.textContent).join(' ')} | warn: ${r.querySelector('.warn')?.textContent || '-'}`;
 };
 const chart = () => { const c = charts.at(-1); return JSON.stringify({ period: c.period, days: c.days_to_show, min: c.min_y_axis, max: c.max_y_axis }); };
@@ -44,6 +44,9 @@ const window_ = () => ws.at(-1).rolling_window.duration.hours;
   card = await mk({ entities: [{ entity: 'sensor.office_co2' }, { entity: 'sensor.bedroom_co2' }] });
   console.log('CO2:\n  ' + show(card));
   console.log('  window', window_(), 'h | chart', chart());
+
+  card = await mk({ entities: [{ entity: 'sensor.office_co2' }, { entity: 'sensor.kids_co2' }] });
+  console.log('CO2 up to 4296 ppm (3 ticks at most):\n  ' + show(card));
 
   card = await mk({ entities: [{ entity: 'sensor.living_pm25' }] });
   console.log('PM2.5:\n  ' + show(card));
@@ -62,6 +65,6 @@ const window_ = () => ws.at(-1).rolling_window.duration.hours;
   card = await mk({ entities: [{ entity: 'sensor.door_battery' }], stops: [[20, '#8e44ad'], [50, '#898781']], decimals: 1, scale_min: 50, hours: 24 });
   console.log('own stops, decimals, scale_min, hours:\n  ' + show(card));
   console.log('  window', window_(), 'h | chart', chart());
-  console.log('expect: battery 0–100 % with red/amber/grey and 7 days, CO2 from 400 ppm grey→red, PM2.5 µg/m³, power in the row colour with 1 decimal and a gauge icon, hourly chart past 240 h, mixed types warn, own options win');
+  console.log('expect: battery 0–100 % with red/amber/grey and 7 days, CO2 from 400 ppm grey→red, readings outside the grey take the bar colour, PM2.5 µg/m³, power in the row colour with 1 decimal and a gauge icon, hourly chart past 240 h, mixed types warn, own options win');
   process.exit(0);
 })();

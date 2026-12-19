@@ -162,7 +162,7 @@ Any sensor with `state_class: measurement` works: Home Assistant keeps min/max s
 | `pm25` | grey to 15 µg/m³, amber at 25, red from 35 | from 0 | 24 h |
 | anything else (`power`, `illuminance`, `pressure`, `signal_strength`, `distance`, …) | the row colour | from the data | 24 h |
 
-`stops`, `scale_min`/`scale_max`, `hours` and `decimals` override all of it. Not suited: counters (`energy`, `gas`, `water`, `volume`, `monetary`; their min/max is just the start and end of the window, use a `utility_meter` or `derivative` helper instead), `wind_direction` (an angle: 350° and 10° are neighbours), and sensors without a state class.
+On the first three the reading takes the bar colour once it leaves the grey. `stops`, `scale_min`/`scale_max`, `hours` and `decimals` override all of it. Not suited: counters (`energy`, `gas`, `water`, `volume`, `monetary`; their min/max is just the start and end of the window, use a `utility_meter` or `derivative` helper instead), `wind_direction` (an angle: 350° and 10° are neighbours), and sensors without a state class.
 
 ## Examples
 

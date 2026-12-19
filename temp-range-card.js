@@ -38,7 +38,8 @@ const colorAt = (stops, v) => {
   }
   return rgb(stops[stops.length - 1][1]);
 };
-const tickStep = (span) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((s) => span / s <= 6) || 2000;
+// at most n ticks; 4-digit labels (CO2) get 3 so they don't overlap on a phone
+const tickStep = (span, n = 6) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => span / s <= n) || 5000;
 // 5-minute statistics are kept for 10 days by default; longer windows read the hourly or daily ones
 const chartPeriod = (hours) => (hours <= 240 ? '5minute' : hours <= 2160 ? 'hour' : 'day');
 const SENSOR_TYPES = ['temperature', 'humidity', ...Object.keys(PROFILES)];
@@ -558,12 +559,14 @@ class TempRangeCard extends HTMLElement {
       const highs = rows.flatMap((x) => [x.mx, x.now]).filter((x) => x !== null);
       const lo = c.scale_min ?? P?.min ?? (lows.length ? Math.floor(Math.min(...lows)) : 0);
       const hi = c.scale_max ?? P?.max ?? Math.max(highs.length ? Math.ceil(Math.max(...highs)) : lo + 2, lo + 2);
-      T = this._scale(lo, hi, tickStep(hi - lo || 1));
+      T = this._scale(lo, hi, tickStep(hi - lo || 1, hi >= 1000 ? 3 : 6));
       stops = c.stops || (!isTemp ? P?.stops : unit === '°F' ? STOPS_C.map(([t, col]) => [t * 9 / 5 + 32, col]) : STOPS_C);
       suffix = !isTemp ? (unit ? ` ${unit}` : '') : unit === 'K' ? ' K' : '°';
     }
     const bandDiv = (S) => `<div class="band" style="left:${S.pos(S.band[0])}%;width:${S.pos(S.band[1]) - S.pos(S.band[0])}%"></div>`;
     const wetness = (v, S) => (v === null ? '' : v < S.band[0] ? ' dry' : v > S.band[1] ? ' wet' : '');
+    // presets: the reading takes the bar colour once it leaves neutral grey (a battery's week-long range is a sliver)
+    const tint = (v) => { const t = P && v !== null ? colorAt(stops, v) : null; return t && t !== rgb('#898781') ? ` style="color:${t}"` : ''; };
 
     const H = rows.some((x) => x.h)
       ? this._humScale(rows.flatMap((x) => (x.h ? [x.h.mn, x.h.mx, x.h.now] : [])), band, c.humidity_scale_min, c.humidity_scale_max) : null;
@@ -585,7 +588,7 @@ class TempRangeCard extends HTMLElement {
       return `<div class="row" data-entity="${esc(r.entity)}">`
         + this._label(r, name)
         + `<div class="mn">${fmt(mn)}</div>${bars}`
-        + `<div class="mx">${fmt(mx)}</div><div class="now${isHum ? wetness(now, T) : ''}">${nowCell}</div></div>`;
+        + `<div class="mx">${fmt(mx)}</div><div class="now${isHum ? wetness(now, T) : ''}"${tint(now)}>${nowCell}</div></div>`;
     }).join('');
     // one type per card: other-type sensors still render, with a hint (sensors without a device_class are fine)
     const other = rows.filter((x) => x.s?.attributes.device_class && x.s.attributes.device_class !== this._kind);

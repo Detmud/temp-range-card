@@ -1,0 +1,7 @@
+name: buttons name[tabindex=0] "kitchen_temperature: 21.4°, min 18.0, max 23.5" ; hnow[tabindex=0] "Humidity 55 %" ; name[tabindex=0] "office_temperature: 19.2°, min 18.0, max 23.5"
+name: opened by Enter, a, Space: sensor.kitchen_temperature, sensor.kitchen_humidity
+name: after an update, focus on r:sensor.office_temperature | redrawn: true | reads "office_temperature: 19.9°, min 18.0, max 23.5"
+icon: buttons name ic[tabindex=0] "kitchen_temperature: 21.4°, min 18.0, max 23.5" ; hnow[tabindex=0] "Humidity 55 %" ; name ic[tabindex=0] "office_temperature: 19.2°, min 18.0, max 23.5"
+icon: opened by Enter, a, Space: sensor.kitchen_temperature, sensor.kitchen_humidity
+icon: after an update, focus on r:sensor.office_temperature | redrawn: true | reads "office_temperature: 19.9°, min 18.0, max 23.5"
+expect: label + humidity reading are buttons with tabindex 0 and a spoken row; Enter opens the temperature, Space the humidity, other keys nothing; focus stays on the office row after it redraws with the new reading

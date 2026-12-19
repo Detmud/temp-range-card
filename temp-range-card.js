@@ -182,6 +182,8 @@ const STYLE = `
   .chartbox > .mode { position: absolute; top: 16px; right: 20px; }
   .header .mode { margin-left: auto; }
   .mode button { all: unset; cursor: pointer; padding: 2px 10px; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--secondary-text-color); }
+  .mode button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; border-radius: 12px; }
+  .name[tabindex]:focus-visible, .hnow[tabindex]:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; border-radius: 4px; }
   .mode button[aria-pressed="true"] { background: var(--primary-color); color: var(--text-primary-color, #fff); }
   .rows { display: grid; grid-template-columns: var(--trc-name-width, 100px) minmax(4ch, auto) minmax(48px, 1fr) minmax(4ch, auto) minmax(6ch, auto);
     column-gap: 6px; row-gap: 14px; align-items: center; padding: 12px 12px 0; font-size: 13px; }
@@ -359,10 +361,13 @@ class TempRangeCard extends HTMLElement {
       const m = ev.composedPath().find((n) => n.dataset?.mode)?.dataset.mode;
       if (m) this._setMode(m);
     });
-    this._rowsEl.addEventListener('click', (ev) => {
+    const open = (ev) => {
       const el = ev.composedPath().find((n) => n.dataset?.entity);
-      if (!el) return;
-      this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: el.dataset.entity }, bubbles: true, composed: true }));
+      if (el) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: el.dataset.entity }, bubbles: true, composed: true }));
+    };
+    this._rowsEl.addEventListener('click', open);
+    this._rowsEl.addEventListener('keydown', (ev) => {
+      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute?.('role') === 'button') { ev.preventDefault(); open(ev); }
     });
   }
 
@@ -598,7 +603,7 @@ class TempRangeCard extends HTMLElement {
       const hi = c.scale_max ?? P?.max ?? Math.max(highs.length ? Math.ceil(Math.max(...highs)) : lo + 2, lo + 2);
       T = this._scale(lo, hi, tickStep(hi - lo || 1, hi >= 100 ? 3 : 6));
       stops = c.stops || (!isTemp ? P?.stops : unit === '°F' ? STOPS_C.map(([t, col]) => [t * 9 / 5 + 32, col]) : STOPS_C);
-      suffix = !isTemp ? (unit ? ` ${esc(unit)}` : '') : unit === 'K' ? ' K' : '°';
+      suffix = !isTemp ? (unit ? ` ${unit}` : '') : unit === 'K' ? ' K' : '°'; // raw: esc() where it meets HTML
     }
     const bandDiv = (S) => `<div class="band" style="left:${S.pos(S.band[0])}%;width:${S.pos(S.band[1]) - S.pos(S.band[0])}%"></div>`;
     const wetness = (v, S) => (v === null ? '' : v < S.band[0] ? ' dry' : v > S.band[1] ? ' wet' : '');
@@ -610,7 +615,7 @@ class TempRangeCard extends HTMLElement {
 
     let html = rows.map(({ r, now, mn, mx, h, name }) => {
       const bar = `<div class="bar">${T.ticks}${isHum ? bandDiv(T) : ''}${this._seg(T, stops, mn, mx, r.color)}${now !== null ? `<div class="dot" style="left:${T.pos(now)}%"></div>` : ''}</div>`;
-      let bars = bar, nowCell = now === null ? '–' : fmt(now, r.entity) + suffix;
+      let bars = bar, nowCell = now === null ? '–' : fmt(now, r.entity) + esc(suffix);
       if (H) {
         let hbar = '<div class="hbar none"></div>';
         if (h) {
@@ -618,12 +623,13 @@ class TempRangeCard extends HTMLElement {
           hbar = `<div class="hbar" data-entity="${esc(r.hum)}" title="${tip}">`
             + bandDiv(H)
             + `${this._seg(H, H.stops, h.mn, h.mx)}${h.now !== null ? `<div class="dot" style="left:${H.pos(h.now)}%"></div>` : ''}</div>`;
-          nowCell = `<span>${nowCell}</span><span class="hnow${wetness(h.now, H)}" data-entity="${esc(r.hum)}">${h.now === null ? '–' : fmtH(h.now, r.hum) + ' %'}</span>`;
+          nowCell = `<span>${nowCell}</span><span class="hnow${wetness(h.now, H)}" data-entity="${esc(r.hum)}" role="button" tabindex="0" data-focus="h:${esc(r.hum)}" aria-label="Humidity ${fmtH(h.now, r.hum)} %">${h.now === null ? '–' : fmtH(h.now, r.hum) + ' %'}</span>`;
         }
         bars = `<div class="bars">${bar}${hbar}</div>`;
       }
+      const say = `${name}: ${now === null ? '–' : fmt(now, r.entity) + suffix}, min ${fmt(mn, r.entity)}, max ${fmt(mx, r.entity)}`;
       return `<div class="row" data-entity="${esc(r.entity)}">`
-        + this._label(r, name)
+        + this._label(r, name, say)
         + `<div class="mn">${fmt(mn, r.entity)}</div>${bars}`
         + `<div class="mx">${fmt(mx, r.entity)}</div><div class="now${isHum ? wetness(now, T) : ''}"${tint(now)}>${nowCell}</div></div>`;
     }).join('');
@@ -642,16 +648,20 @@ class TempRangeCard extends HTMLElement {
     this._modeEl.querySelector('[data-mode="temp"]').textContent = unit && unit !== '%' ? unit : '°C';
     if (html !== this._html) {
       this._html = html;
+      const focus = this.shadowRoot.activeElement?.dataset?.focus;
       this._rowsEl.innerHTML = html;
+      if (focus) [...this._rowsEl.querySelectorAll('[data-focus]')].find((el) => el.dataset.focus === focus)?.focus();
     }
   }
 
-  _label(r, name) {
+  // the label cell is the row's keyboard target: Tab reaches it, Enter or Space opens the sensor (aria-label = the whole row)
+  _label(r, name, say) {
     const c = this._config;
+    const a11y = `role="button" tabindex="0" data-focus="r:${esc(r.entity)}" aria-label="${esc(say)}"`;
     if (c.row_label !== 'icon' && c.row_label !== 'both') {
-      return `<div class="name" title="${esc(name)}">${c.chartOn ? `<span class="sw" style="background:${esc(r.color)}"></span>` : ''}${esc(name)}</div>`;
+      return `<div class="name" ${a11y} title="${esc(name)}">${c.chartOn ? `<span class="sw" style="background:${esc(r.color)}"></span>` : ''}${esc(name)}</div>`;
     }
-    return `<div class="name ic" title="${esc(name)}"><ha-icon icon="${esc(this._icon(r))}" style="color:${esc(r.color)}"></ha-icon>`
+    return `<div class="name ic" ${a11y} title="${esc(name)}"><ha-icon icon="${esc(this._icon(r))}" style="color:${esc(r.color)}"></ha-icon>`
       + `${c.row_label === 'both' ? `<span>${esc(name)}</span>` : ''}</div>`;
   }
 

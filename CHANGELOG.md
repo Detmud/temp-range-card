@@ -12,6 +12,7 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 
 ### Editor
 - New fields **Also include** (Home Assistant's target picker) and **Sensor type**. The sensor lists offer all sensors.
+- The card picker lists the card as **Temperature Range Card (and more)**.
 - **Chart → Chart points** sets the chart's period; empty smooths long windows, Hour turns that off.
 - **Decimals** and **Window** have no fixed default in the form any more: empty is 1 decimal (0 on humidity, battery, CO2 and PM2.5 cards) and 24 h (30 days on battery cards).
 

@@ -671,7 +671,7 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === 'temp-range-card')) {
   window.customCards.push({
     type: 'temp-range-card',
-    name: 'Temperature Range Card',
+    name: 'Temperature Range Card (and more)',
     description: 'Temperature chart plus one min / now / max range bar per room on a shared scale, with optional humidity. Also humidity, battery, CO2, PM2.5 and other sensors.',
     preview: true,
   });

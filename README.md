@@ -1,8 +1,8 @@
-<p align="center"><img src="art/header.png" alt="Temperature Range Card" width="880"></p>
+<p align="center"><img src="art/header.png" alt="Temperature Range Card*" width="880"></p>
 
 Every room's last 24 hours on one scale: a temperature chart, and per room a min–max bar with the current reading. Humidity rides along where the sensor has it.
 
-The same card works for humidity, batteries, CO2, PM2.5 and any other sensor with statistics: min, max and now over hours or months ([other sensors](#other-sensors)).
+\*And humidity, batteries, CO2, PM2.5 and most other sensors with statistics: min, max and now over hours or months ([other sensors](#other-sensors)).
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
 [![Release](https://img.shields.io/github/v/release/mawmawmawm/temp-range-card)](https://github.com/mawmawmawm/temp-range-card/releases/latest)
@@ -17,12 +17,12 @@ The same card works for humidity, batteries, CO2, PM2.5 and any other sensor wit
 
 ## Features
 
-- **No helpers.** Min and max come straight from Home Assistant's long-term statistics, as a rolling 24 h window.
+- **No helpers.** Min and max come straight from Home Assistant's long-term statistics, as a rolling window (24 h unless set).
+- **Batteries, CO2, PM2.5 and other sensors.** Same rows for any sensor with statistics: battery cards colour low levels and look back 30 days, CO2 and PM2.5 cards colour high readings; anything else (power, lux, …) gets bars in the row colour. One sensor type per card.
 - **One scale per card.** Every bar uses the same scale, coloured from cold blue through neutral grey to warm red; the dot is the current reading.
 - **Built-in chart.** Home Assistant's own `statistics-graph`, line colours matched to the row swatches, so the rows double as the legend.
 - **Humidity, optional.** A thin humidity bar under each temperature bar (24 h range, 40–60 % shaded) and the current humidity under the temperature. A °C / % switch flips the chart. The humidity sensor of the same device is picked up by itself; pick another per room, or turn it off.
 - **Humidity cards.** A card of humidity sensors shows humidity on the bars: 24 h range, comfort band, % chart.
-- **Batteries, CO2, PM2.5 and other sensors.** Same rows for any sensor with statistics: battery cards colour low levels and look back 30 days, CO2 and PM2.5 cards colour high readings; anything else (power, lux, …) gets bars in the row colour. One sensor type per card.
 - **Rows from areas, floors and labels.** `include` picks sensors the way an action's target does; a new sensor in the room shows up by itself.
 - **Icons instead of names.** `row_label: icon` shows each room's icon in the row colour; on a phone the bars get about two thirds more room.
 - **Fits into sections.** `frame: false` drops the card's own box, `chart.height` matches the chart to a section's grid rows.

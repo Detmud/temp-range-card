@@ -2,6 +2,8 @@
 
 Every room's last 24 hours on one scale: a temperature chart, and per room a min–max bar with the current reading. Humidity rides along where the sensor has it.
 
+The same card works for humidity, batteries, CO2, PM2.5 and any other sensor with statistics: min, max and now over hours or months ([other sensors](#other-sensors)).
+
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
 [![Release](https://img.shields.io/github/v/release/mawmawmawm/temp-range-card)](https://github.com/mawmawmawm/temp-range-card/releases/latest)
 [![License: MIT](https://img.shields.io/github/license/mawmawmawm/temp-range-card)](LICENSE)
@@ -310,6 +312,7 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - **`include` misses a sensor.** It needs the card's sensor type and `state_class: measurement`, and is left out when hidden or diagnostic. Or list it under `entities`.
 - **"not a temperature sensor" under the rows.** The card mixes sensor types (e.g. temperature and humidity); use one card per type.
 - **A humidity sensor shows `°`.** It has no device class: set `sensor_type: humidity`.
+- **A long chart jitters** (e.g. a battery that reports noisy levels): `chart: { period: week }` (or `month`) draws weekly means. The bars keep the real min and max.
 - **The visual editor says the config is not supported.** The sensors are listed as bare ids (`- sensor.x`); write them as `- entity: sensor.x`. Or the card has `chart: false` (still fine in YAML); the editor needs `show_chart: false`.
 
 ## How it works

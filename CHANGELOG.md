@@ -24,6 +24,10 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 - New fields: Also include, Sensor type, Chart points.
 - Card picker name: Temperature Range Card (and more).
 
+### Docs
+- `SECURITY.md`: how to report a problem privately, what the card reads and stores, and what it never does (no outside requests, no `eval`, no service calls).
+- README: How it's built.
+
 ### Upgrading
 - No config changes needed.
 - A card whose first sensor is not a temperature sensor now renders as that type.

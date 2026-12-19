@@ -337,9 +337,12 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md). Bugs and ideas: [open an issue](https://github.com/mawmawmawm/temp-range-card/issues/new/choose).
 
-## Development
+## How it's built
 
-- One file, `temp-range-card.js`, no build step and no dependencies.
+- **Small on purpose.** One file, `temp-range-card.js`, about 700 lines: no build step, no dependencies, not minified. What HACS installs is the file you can read here.
+- **Talks only to Home Assistant**, through the frontend's own connection: one websocket command for min and max, plus Home Assistant's own chart card. No other requests, no `eval`, no service calls. Details and how to report a problem: [SECURITY.md](SECURITY.md).
+- **Configs keep working.** Options are only added, never renamed or removed; `tests/compat.js` runs configs from every earlier version.
+- **Written with AI assistance** (Claude); the commits say so. The maintainer decides what goes in; every change runs the tests, and releases are tried on a real Home Assistant before they go final.
 - `tests/run.sh`: jsdom checks of the card logic (see `tests/README.md`).
 - `demo/index.html` renders the card with invented demo data and a stand-in chart; the screenshots come from it via `demo/shoot.js`.
 - Pull requests welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).

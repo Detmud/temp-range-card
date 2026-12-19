@@ -30,7 +30,7 @@ include label + sensor_type battery + hours 2400:
 mixed:
   office_co2 | 480 1,850 | now 1,240 ppm rgb(171, 136, 89) | seg rgb(137,135,129), rgb(137,135,129), rgb(160,136,102), rgb(208,137,46), rgb(201,74,47))
   Door | 63 66 | now 64 ppm  | seg rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129))
-  axis: 500 1,000 1,500 | warn: Door: not a carbon_dioxide sensor. One sensor type per card (sensor_type).
+  axis: 500 1,000 1,500 | warn: Door: not a CO2 sensor. One sensor type per card (sensor_type).
 own stops, decimals, scale_min, hours:
   door_battery | 63.0 66.0 | now 64.0 %  | seg rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129))
   axis: 60 80 100 % | warn: -

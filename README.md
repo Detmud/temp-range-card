@@ -124,7 +124,7 @@ Rows from areas, floors, labels or devices, so a new sensor shows up without edi
 | `row_label` | `name` | `name`, `icon` (the row's icon instead of the name; name on hover) or `both` |
 | `name_width` | `100`, with `icon` `24` | name column in px; cards with the same width line up |
 | `hours` | `24`, battery cards `720` (30 days) | window for min/max and the chart, up to a year; past 10 days the chart draws daily, past 90 days weekly means |
-| `decimals` | `1`; humidity, battery, CO2 and PM2.5 cards `0` | |
+| `decimals` | the sensor's display precision, else `1`; humidity, battery, CO2 and PM2.5 cards `0` | |
 | `frame` | `true` | `false` drops the card's background, border and padding |
 
 ### Scale

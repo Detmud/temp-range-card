@@ -1,0 +1,25 @@
+picker (html lang de at load): Temperature Range Card (und mehr)
+editor de: Zeitraum | Leer: die Anzeigegenauigkeit des Sensors, sonst 1 (0 bei Luftfeuchtigkeit, Batterie, CO2 und PM2.5). | unknown label: undefined
+  options: Temperatur, Luftfeuchtigkeit, Batterie, CO2, PM2.5 | 5 Minuten, Stunde, Tag, Woche, Monat
+  titles: Skala/Diagramm/Luftfeuchtigkeit | field: Feuchtesensor – Leer: der Feuchtesensor desselben Geräts. | entity: Sensor, required true
+  errors: Der visuelle Editor braucht jeden Sensor als "- entity: sensor.x" statt "- sensor.x" | entities: mindestens einen Sensor angeben oder include setzen
+editor de-AT: Zeitraum | Leer: die Anzeigegenauigkeit des Sensors, sonst 1 (0 bei Luftfeuchtigkeit, Batterie, CO2 und PM2.5). | unknown label: undefined
+  options: Temperatur, Luftfeuchtigkeit, Batterie, CO2, PM2.5 | 5 Minuten, Stunde, Tag, Woche, Monat
+  titles: Skala/Diagramm/Luftfeuchtigkeit | field: Feuchtesensor – Leer: der Feuchtesensor desselben Geräts. | entity: Sensor, required true
+  errors: Der visuelle Editor braucht jeden Sensor als "- entity: sensor.x" statt "- sensor.x" | entities: mindestens einen Sensor angeben oder include setzen
+editor en: Window | Empty: the sensor's display precision, else 1 (0 on humidity, battery, CO2 and PM2.5 cards). | unknown label: undefined
+  options: Temperature, Humidity, Battery, CO2, PM2.5 | 5 minutes, Hour, Day, Week, Month
+  titles: Scale/Chart/Humidity | field: Humidity sensor – Empty: the humidity sensor of the same device. | entity: Sensor, required true
+  errors: The visual editor needs each sensor as "- entity: sensor.x" instead of "- sensor.x" | entities: list at least one sensor, or set include
+editor xx: Window | Empty: the sensor's display precision, else 1 (0 on humidity, battery, CO2 and PM2.5 cards). | unknown label: undefined
+  options: Temperature, Humidity, Battery, CO2, PM2.5 | 5 minutes, Hour, Day, Week, Month
+  titles: Scale/Chart/Humidity | field: Humidity sensor – Empty: the humidity sensor of the same device. | entity: Sensor, required true
+  errors: The visual editor needs each sensor as "- entity: sensor.x" instead of "- sensor.x" | entities: list at least one sensor, or set include
+editor constructor: Window | Empty: the sensor's display precision, else 1 (0 on humidity, battery, CO2 and PM2.5 cards). | unknown label: undefined
+  options: Temperature, Humidity, Battery, CO2, PM2.5 | 5 minutes, Hour, Day, Week, Month
+  titles: Scale/Chart/Humidity | field: Humidity sensor – Empty: the humidity sensor of the same device. | entity: Sensor, required true
+  errors: The visual editor needs each sensor as "- entity: sensor.x" instead of "- sensor.x" | entities: list at least one sensor, or set include
+card de: door_battery, odd: kein Sensor vom Typ CO2. Ein Sensortyp pro Karte (sensor_type). | mode: Diagramm | row: office_co2: 1.240 ppm, Min. 1, Max. 2.000
+card en: door_battery, odd: not a CO2 sensor. One sensor type per card (sensor_type). | mode: Chart | row: office_co2: 1,240 ppm, min 1, max 2,000
+card fr: door_battery, odd: not a CO2 sensor. One sensor type per card (sensor_type). | mode: Chart | row: office_co2: 1 240 ppm, min 1, max 2 000
+expect: German for de and de-AT (editor, options, titles, fields, errors, card texts), English for en, xx and "constructor"; unknown device classes stay raw

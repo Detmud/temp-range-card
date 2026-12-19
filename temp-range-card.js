@@ -157,7 +157,7 @@ const FORM_HELPERS = {
   include: 'Areas, floors, labels or devices: their sensors of the card\'s type are added after the list. Hidden and diagnostic sensors are left out.',
   sensor_type: 'Empty: from the first sensor. One type per card.',
   hours: 'Empty: 24 h, on battery cards 30 days.',
-  decimals: 'Empty: 1, on humidity, battery, CO2 and PM2.5 cards 0.',
+  decimals: "Empty: the sensor's display precision, else 1 (0 on humidity, battery, CO2 and PM2.5 cards).",
   row_label: 'Icons leave the bars more room on a phone.',
   name_width: 'Empty: 100 px, 24 px with icons only.',
   frame: 'Turn off inside a section that has its own background.',
@@ -169,6 +169,111 @@ const FORM_HELPERS = {
   chart_mode: 'Empty: °C. Each device then remembers the last switch.',
   humidity_scale_min: 'Empty: 30–70 %, widened to the data. Also the scale of humidity cards.',
 };
+
+// Texts in Home Assistant's language (the card: hass.language; editor and config errors: <html lang>, which HA sets).
+// English is the source: FORM_SCHEMA, FORM_LABELS, FORM_HELPERS and en below; other languages overlay it, missing keys fall back.
+const I18N = {
+  en: {
+    labels: FORM_LABELS,
+    helpers: FORM_HELPERS,
+    types: { temperature: 'temperature', humidity: 'humidity', battery: 'battery', carbon_dioxide: 'CO2', pm25: 'PM2.5' },
+    text: {
+      warn: '{names}: not a {type} sensor. One sensor type per card (sensor_type).',
+      none: 'No sensors match include.',
+      humidity: 'Humidity',
+      row: '{name}: {now}, min {min}, max {max}',
+      chart: 'Chart',
+      err_include: 'include: areas, floors, labels, devices or entities, e.g. include: { floor_id: upstairs }',
+      err_entities: 'entities: list at least one sensor, or set include',
+      err_sensor_type: 'sensor_type: one of {list}',
+      err_stops: "stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]",
+      err_entity: 'entities[{i}]: entity is required',
+      err_bare: 'The visual editor needs each sensor as "- entity: sensor.x" instead of "- sensor.x"',
+      err_chart: 'The visual editor needs "show_chart: false" instead of "chart: false"',
+      picker_name: 'Temperature Range Card (and more)',
+      picker_description: 'Temperature chart plus one min / now / max range bar per room on a shared scale, with optional humidity. Also humidity, battery, CO2, PM2.5 and other sensors.',
+    },
+  },
+  de: {
+    labels: {
+      entities: 'Sensoren', include: 'Zusätzlich einbeziehen', sensor_type: 'Sensortyp', title: 'Titel', icon: 'Titelsymbol', row_label: 'Zeilen zeigen',
+      name_width: 'Namensspalte', hours: 'Zeitraum', decimals: 'Nachkommastellen', frame: 'Kartenrahmen',
+      show_scale: 'Skalenzeile', scale_min: 'Skala min', scale_max: 'Skala max',
+      show_chart: 'Diagramm', min_y_axis: 'Diagramm min', max_y_axis: 'Diagramm max', fit_y_data: 'An Daten anpassen', height: 'Diagrammhöhe', period: 'Diagrammpunkte',
+      humidity: 'Luftfeuchtigkeit', chart_mode: 'Diagramm startet mit', humidity_scale_min: 'Feuchteskala min', humidity_scale_max: 'Feuchteskala max',
+    },
+    helpers: {
+      entities: 'Ziehen zum Sortieren. Pro Sensor: Name, Symbol, Farbe, Luftfeuchtigkeit, optional Min-/Max-Sensoren.',
+      include: 'Bereiche, Etagen, Labels oder Geräte: ihre Sensoren vom Typ der Karte kommen nach der Liste dazu. Ausgeblendete und Diagnosesensoren bleiben draußen.',
+      sensor_type: 'Leer: vom ersten Sensor. Ein Typ pro Karte.',
+      hours: 'Leer: 24 h, bei Batterie-Karten 30 Tage.',
+      decimals: 'Leer: die Anzeigegenauigkeit des Sensors, sonst 1 (0 bei Luftfeuchtigkeit, Batterie, CO2 und PM2.5).',
+      row_label: 'Symbole lassen den Balken auf dem Handy mehr Platz.',
+      name_width: 'Leer: 100 px, 24 px nur mit Symbolen.',
+      frame: 'Ausschalten in einem Abschnitt mit eigenem Hintergrund.',
+      scale_min: 'Leer: aus den Daten.',
+      show_chart: 'Aus: nur Zeilen, ohne Farbmarken.',
+      height: 'Leer: das Diagramm wählt selbst. 4 Abschnittszeilen = 248 px.',
+      period: 'Leer: geglättet nach Zeitraum (5 Minuten, ab 10 Tagen Tages-, ab 90 Tagen Wochenmittel). Stunde: keine Glättung bei langen Zeiträumen.',
+      humidity: 'Temperatur-Karten: Feuchtebalken unter jedem Temperaturbalken und ein °C / %-Schalter am Diagramm.',
+      chart_mode: 'Leer: °C. Danach merkt sich jedes Gerät die letzte Wahl.',
+      humidity_scale_min: 'Leer: 30–70 %, auf die Daten erweitert. Auch die Skala von Feuchte-Karten.',
+    },
+    fields: {
+      entity: ['Sensor'], name: ['Name', 'Leer: der Sensorname.'], icon: ['Symbol', 'Wenn Zeilen Symbole zeigen. Leer: das Symbol des Raums.'],
+      color: ['Farbe', 'Diagrammlinie und Farbmarke, hex, z. B. #2a78d6. Leer: eingebaute Palette.'],
+      humidity_entity: ['Feuchtesensor', 'Leer: der Feuchtesensor desselben Geräts.'], humidity: ['Luftfeuchtigkeit zeigen'],
+      min_entity: ['Min-Sensor', 'Optional: Minimum von diesem Sensor statt aus der Statistik.'],
+      max_entity: ['Max-Sensor', 'Optional: Maximum von diesem Sensor statt aus der Statistik.'],
+    },
+    options: {
+      temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit', battery: 'Batterie', name: 'Name', icon: 'Symbol', both: 'Symbol und Name',
+      '5minute': '5 Minuten', hour: 'Stunde', day: 'Tag', week: 'Woche', month: 'Monat',
+    },
+    titles: { Scale: 'Skala', Chart: 'Diagramm', Humidity: 'Luftfeuchtigkeit' },
+    types: { temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit', battery: 'Batterie' },
+    text: {
+      warn: '{names}: kein Sensor vom Typ {type}. Ein Sensortyp pro Karte (sensor_type).',
+      none: 'Keine Sensoren passen zu include.',
+      humidity: 'Luftfeuchtigkeit',
+      row: '{name}: {now}, Min. {min}, Max. {max}',
+      chart: 'Diagramm',
+      err_include: 'include: Bereiche, Etagen, Labels, Geräte oder Entitäten, z. B. include: { floor_id: upstairs }',
+      err_entities: 'entities: mindestens einen Sensor angeben oder include setzen',
+      err_sensor_type: 'sensor_type: einer von {list}',
+      err_stops: "stops: eine Liste von [Wert, '#Hex-Farbe']-Paaren, z. B. [[14, '#1c5cab'], [26, '#c62f2f']]",
+      err_entity: 'entities[{i}]: entity fehlt',
+      err_bare: 'Der visuelle Editor braucht jeden Sensor als "- entity: sensor.x" statt "- sensor.x"',
+      err_chart: 'Der visuelle Editor braucht "show_chart: false" statt "chart: false"',
+      picker_name: 'Temperature Range Card (und mehr)',
+      picker_description: 'Temperaturdiagramm plus ein Min-/Aktuell-/Max-Balken pro Raum auf gemeinsamer Skala, optional mit Luftfeuchtigkeit. Auch für Luftfeuchtigkeit, Batterie, CO2, PM2.5 und andere Sensoren.',
+    },
+  },
+};
+const langOf = (l) => {
+  const x = String(l || globalThis.document?.documentElement?.lang || 'en').split('-')[0].toLowerCase();
+  return Object.hasOwn(I18N, x) ? x : 'en';
+};
+const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+const tx = (l, sec, k, vars) => {
+  const v = own(I18N[langOf(l)][sec], k) ?? own(I18N.en[sec], k);
+  return typeof v === 'string' && vars ? v.replace(/\{(\w+)\}/g, (_, n) => vars[n]) : v;
+};
+// the editor schema in language l: object field labels, select options and fold-out titles (FORM_SCHEMA holds the English)
+const localSchema = (schema, l) => schema.map((x) => {
+  const y = { ...x };
+  if (y.title) y.title = tx(l, 'titles', y.title) ?? y.title;
+  if (y.schema) y.schema = localSchema(y.schema, l);
+  const sel = y.selector;
+  if (sel?.select) y.selector = { select: { ...sel.select, options: sel.select.options.map((o) => ({ ...o, label: tx(l, 'options', o.value) ?? o.label })) } };
+  if (sel?.object) {
+    y.selector = { object: { ...sel.object, fields: Object.fromEntries(Object.entries(sel.object.fields).map(([k, f]) => {
+      const [label, description] = tx(l, 'fields', k) || [];
+      return [k, { ...f, ...(label ? { label } : {}), ...(description ? { description } : {}) }];
+    })) } };
+  }
+  return y;
+});
 
 const STYLE = `
   ha-card { padding: 8px 0 12px; overflow: hidden; }
@@ -233,18 +338,15 @@ class TempRangeCard extends HTMLElement {
   }
 
   static getConfigForm() {
+    const l = langOf();
     return {
-      schema: FORM_SCHEMA,
+      schema: localSchema(FORM_SCHEMA, l),
       assertConfig: (config) => {
-        if ((config.entities || []).some((e) => typeof e === 'string')) {
-          throw new Error('The visual editor needs each sensor as "- entity: sensor.x" instead of "- sensor.x"');
-        }
-        if (config.chart === false) {
-          throw new Error('The visual editor needs "show_chart: false" instead of "chart: false"');
-        }
+        if ((config.entities || []).some((e) => typeof e === 'string')) throw new Error(tx(l, 'text', 'err_bare'));
+        if (config.chart === false) throw new Error(tx(l, 'text', 'err_chart'));
       },
-      computeLabel: (schema) => FORM_LABELS[schema.name],
-      computeHelper: (schema) => FORM_HELPERS[schema.name],
+      computeLabel: (schema) => tx(l, 'labels', schema.name),
+      computeHelper: (schema) => tx(l, 'helpers', schema.name),
     };
   }
 
@@ -271,20 +373,20 @@ class TempRangeCard extends HTMLElement {
   setConfig(config) {
     const inc = config?.include;
     if (inc != null && (typeof inc !== 'object' || Array.isArray(inc))) {
-      throw new Error('include: areas, floors, labels, devices or entities, e.g. include: { floor_id: upstairs }');
+      throw new Error(tx(this._hass?.language, 'text', 'err_include'));
     }
     if (!config || !Array.isArray(config.entities ?? []) || (!(config.entities || []).length && inc == null)) {
-      throw new Error('entities: list at least one sensor, or set include');
+      throw new Error(tx(this._hass?.language, 'text', 'err_entities'));
     }
     if (config.sensor_type != null && !SENSOR_TYPES.includes(config.sensor_type)) {
-      throw new Error(`sensor_type: one of ${SENSOR_TYPES.join(', ')}`);
+      throw new Error(tx(this._hass?.language, 'text', 'err_sensor_type', { list: SENSOR_TYPES.join(', ') }));
     }
     if (config.stops != null && !validStops(config.stops)) {
-      throw new Error("stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]");
+      throw new Error(tx(this._hass?.language, 'text', 'err_stops'));
     }
     this._explicit = (config.entities || []).map((e, i) => {
       const o = typeof e === 'string' ? { entity: e } : { ...e };
-      if (!o.entity) throw new Error(`entities[${i}]: entity is required`);
+      if (!o.entity) throw new Error(tx(this._hass?.language, 'text', 'err_entity', { i }));
       o.color = o.color || PALETTE[i % PALETTE.length];
       o.hum = null;
       return o;
@@ -348,7 +450,7 @@ class TempRangeCard extends HTMLElement {
 
   _build() {
     const c = this._config;
-    const mode = '<div class="mode" role="group"><button data-mode="temp" aria-pressed="true">°C</button><button data-mode="hum" aria-pressed="false">%</button></div>';
+    const mode = `<div class="mode" role="group" aria-label="${esc(tx(this._hass?.language, 'text', 'chart'))}"><button data-mode="temp" aria-pressed="true">°C</button><button data-mode="hum" aria-pressed="false">%</button></div>`;
     const header = c.title
       ? `<div class="header">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : ''}${esc(c.title)}${mode}</div>` : '';
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card class="${c.frame === false ? 'frameless' : ''}">${header}`
@@ -586,6 +688,7 @@ class TempRangeCard extends HTMLElement {
     const band = c.humidity_comfort || HUM_COMFORT;
     // decimals: the card's option, else the sensor's display precision (entity settings), else 1 (0 on humidity and presets)
     const loc = this._hass.locale || { language: this._hass.language };
+    const lang = this._hass.language || loc.language, T_ = (k, vars) => tx(lang, 'text', k, vars);
     const ents = this._hass.entities || {};
     const digits = (id, dflt) => c.decimals ?? ents[id]?.display_precision ?? dflt;
     const fmt = (v, id) => (v === null ? '–' : formatNum(v, loc, digits(id, isHum || P ? 0 : 1)));
@@ -619,15 +722,15 @@ class TempRangeCard extends HTMLElement {
       if (H) {
         let hbar = '<div class="hbar none"></div>';
         if (h) {
-          const tip = `Humidity ${fmtH(h.mn, r.hum)}–${fmtH(h.mx, r.hum)} %`;
+          const tip = `${T_('humidity')} ${fmtH(h.mn, r.hum)}–${fmtH(h.mx, r.hum)} %`;
           hbar = `<div class="hbar" data-entity="${esc(r.hum)}" title="${tip}">`
             + bandDiv(H)
             + `${this._seg(H, H.stops, h.mn, h.mx)}${h.now !== null ? `<div class="dot" style="left:${H.pos(h.now)}%"></div>` : ''}</div>`;
-          nowCell = `<span>${nowCell}</span><span class="hnow${wetness(h.now, H)}" data-entity="${esc(r.hum)}" role="button" tabindex="0" data-focus="h:${esc(r.hum)}" aria-label="Humidity ${fmtH(h.now, r.hum)} %">${h.now === null ? '–' : fmtH(h.now, r.hum) + ' %'}</span>`;
+          nowCell = `<span>${nowCell}</span><span class="hnow${wetness(h.now, H)}" data-entity="${esc(r.hum)}" role="button" tabindex="0" data-focus="h:${esc(r.hum)}" aria-label="${T_('humidity')} ${fmtH(h.now, r.hum)} %">${h.now === null ? '–' : fmtH(h.now, r.hum) + ' %'}</span>`;
         }
         bars = `<div class="bars">${bar}${hbar}</div>`;
       }
-      const say = `${name}: ${now === null ? '–' : fmt(now, r.entity) + suffix}, min ${fmt(mn, r.entity)}, max ${fmt(mx, r.entity)}`;
+      const say = T_('row', { name, now: now === null ? '–' : fmt(now, r.entity) + suffix, min: fmt(mn, r.entity), max: fmt(mx, r.entity) });
       return `<div class="row" data-entity="${esc(r.entity)}">`
         + this._label(r, name, say)
         + `<div class="mn">${fmt(mn, r.entity)}</div>${bars}`
@@ -636,9 +739,9 @@ class TempRangeCard extends HTMLElement {
     // one type per card: other-type sensors still render, with a hint (sensors without a device_class are fine)
     const other = rows.filter((x) => x.s?.attributes.device_class && x.s.attributes.device_class !== this._kind);
     if (other.length) {
-      html += `<div class="warn">${esc(other.map((x) => x.name).join(', '))}: not a ${esc(this._kind)} sensor. One sensor type per card (sensor_type).</div>`;
+      html += `<div class="warn">${esc(T_('warn', { names: other.map((x) => x.name).join(', '), type: tx(lang, 'types', this._kind) ?? this._kind }))}</div>`;
     }
-    if (!rows.length) html = '<div class="warn">No sensors match include.</div>';
+    if (!rows.length) html = `<div class="warn">${esc(T_('none'))}</div>`;
     if (c.show_scale && rows.length) {
       html += `<div class="axis">${T.labels(isHum || (!isTemp && unit === '%') ? ' %' : '', tickFmt)}</div>`;
       if (H) html += `<div class="axis haxis">${H.labels(' %', tickFmt)}</div>`;
@@ -646,6 +749,7 @@ class TempRangeCard extends HTMLElement {
     this._rowsEl.classList.toggle('hum', !!H);
     this._modeEl.classList.toggle('on', !!(c.chartOn && H));
     this._modeEl.querySelector('[data-mode="temp"]').textContent = unit && unit !== '%' ? unit : '°C';
+    this._modeEl.setAttribute('aria-label', T_('chart'));
     if (html !== this._html) {
       this._html = html;
       const focus = this.shadowRoot.activeElement?.dataset?.focus;
@@ -713,8 +817,8 @@ window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === 'temp-range-card')) {
   window.customCards.push({
     type: 'temp-range-card',
-    name: 'Temperature Range Card (and more)',
-    description: 'Temperature chart plus one min / now / max range bar per room on a shared scale, with optional humidity. Also humidity, battery, CO2, PM2.5 and other sensors.',
+    name: tx(null, 'text', 'picker_name'),
+    description: tx(null, 'text', 'picker_description'),
     preview: true,
   });
 }

@@ -18,6 +18,7 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 ### Fixed
 - Numbers follow your number format in the profile, like Home Assistant's own cards: decimal comma, thousands separators (`1.850 ppm`), or none. Without `decimals`, a sensor's display precision (entity settings) sets its decimals.
 - Keyboard: Tab reaches each row (and its humidity reading), Enter or Space opens the sensor; screen readers read the row's name, reading, min and max. The °C / % switch shows a focus ring.
+- Texts in German when Home Assistant is set to German: the card's notes, the visual editor, config errors and the card picker. Other languages stay English.
 - Units and device classes from sensors are no longer written into the page as given (beta.1 showed the unit of non-temperature sensors unescaped).
 - A sensor whose device class matches a built-in JavaScript name (`constructor`, …) no longer stops the card from drawing.
 - Numbers typed in YAML that the card cannot use fall back to the default instead of breaking it: `decimals` outside 0–20, `hours` of 0 or less, text in `hours`, `decimals` or the scale options. A huge `scale_max` no longer draws millions of ticks.

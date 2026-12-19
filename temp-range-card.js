@@ -105,6 +105,9 @@ const FORM_SCHEMA = [
       { name: 'max_y_axis', selector: num_box({ step: 'any' }) },
       { name: 'fit_y_data', default: false, selector: { boolean: {} } },
       { name: 'height', selector: num_box({ min: 80, max: 1000, unit_of_measurement: 'px' }) },
+      { name: 'period', selector: { select: { mode: 'dropdown', options: [
+        { value: '5minute', label: '5 minutes' }, { value: 'hour', label: 'Hour' }, { value: 'day', label: 'Day' },
+        { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }] } } },
     ] },
   ] },
   { type: 'expandable', name: '', title: 'Humidity', schema: [
@@ -128,7 +131,7 @@ const FORM_LABELS = {
   entities: 'Sensors', include: 'Also include', sensor_type: 'Sensor type', title: 'Title', icon: 'Title icon', row_label: 'Rows show', name_width: 'Name column',
   hours: 'Window', decimals: 'Decimals', frame: 'Card frame',
   show_scale: 'Scale row', scale_min: 'Scale min', scale_max: 'Scale max',
-  show_chart: 'Chart', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height',
+  show_chart: 'Chart', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height', period: 'Chart points',
   humidity: 'Humidity', chart_mode: 'Chart starts on', humidity_scale_min: 'Humidity scale min', humidity_scale_max: 'Humidity scale max',
 };
 const FORM_HELPERS = {
@@ -143,6 +146,7 @@ const FORM_HELPERS = {
   scale_min: 'Empty: from the data.',
   show_chart: 'Off: rows only, without the colour swatches.',
   height: 'Empty: the chart picks its own. 4 section rows = 248 px.',
+  period: 'Empty: smoothed by the window (5 minutes, past 10 days daily, past 90 days weekly means). Hour: no smoothing on long windows.',
   humidity: 'Temperature cards: humidity bar under each temperature bar, and a °C / % switch on the chart.',
   chart_mode: 'Empty: °C. Each device then remembers the last switch.',
   humidity_scale_min: 'Empty: 30–70 %, widened to the data. Also the scale of humidity cards.',
@@ -436,6 +440,7 @@ class TempRangeCard extends HTMLElement {
     try {
       const c = this._config;
       const { height, ...opts } = typeof c.chart === 'object' ? c.chart : {};
+      if (!opts.period) delete opts.period; // cleared in the editor: back to the window's own period
       const hours = this._hours(), P = PROFILES[this._kind] || {};
       const base0 = { ...CHART_DEFAULTS, period: chartPeriod(hours), days_to_show: hours / 24 };
       let cfg;

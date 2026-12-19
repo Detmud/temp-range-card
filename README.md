@@ -313,6 +313,7 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - **"not a temperature sensor" under the rows.** The card mixes sensor types (e.g. temperature and humidity); use one card per type.
 - **A humidity sensor shows `°`.** It has no device class: set `sensor_type: humidity`.
 - **A chart jitters** (e.g. a battery that reports noisy levels): `chart: { period: day }`, `week` or `month` draws daily, weekly or monthly means (long windows do this by themselves). The bars keep the real min and max.
+- **Every peak on a long chart:** `chart: { period: hour }` turns the smoothing off (editor: Chart → Chart points). Past 10 days, hourly statistics are the finest Home Assistant keeps; within 10 days the chart already shows 5-minute points.
 - **The visual editor says the config is not supported.** The sensors are listed as bare ids (`- sensor.x`); write them as `- entity: sensor.x`. Or the card has `chart: false` (still fine in YAML); the editor needs `show_chart: false`.
 
 ## How it works

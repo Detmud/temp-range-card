@@ -35,4 +35,6 @@ own stops, decimals, scale_min, hours:
   door_battery | 63.0 66.0 | now 64.0 %  | seg rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129), rgb(137,135,129))
   axis: 60 80 100 % | warn: -
   window 24 h | chart {"period":"5minute","days":1,"min":0,"max":100}
-expect: battery 0–100 % with red/amber/grey and 30 days, CO2 from 400 ppm grey→red, readings outside the grey take the bar colour, PM2.5 µg/m³, power in the row colour with 1 decimal and a gauge icon, daily chart past 240 h, weekly past 2160 h, mixed types warn, own options win
+chart period "hour": chart {"period":"hour","days":30,"min":0,"max":100}
+chart period "": chart {"period":"day","days":30,"min":0,"max":100}
+expect: battery 0–100 % with red/amber/grey and 30 days, CO2 from 400 ppm grey→red, readings outside the grey take the bar colour, PM2.5 µg/m³, power in the row colour with 1 decimal and a gauge icon, daily chart past 240 h, weekly past 2160 h, mixed types warn, own options win, chart period hour turns smoothing off, an empty one keeps the default

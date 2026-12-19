@@ -65,6 +65,10 @@ const window_ = () => ws.at(-1).rolling_window.duration.hours;
   card = await mk({ entities: [{ entity: 'sensor.door_battery' }], stops: [[20, '#8e44ad'], [50, '#898781']], decimals: 1, scale_min: 50, hours: 24 });
   console.log('own stops, decimals, scale_min, hours:\n  ' + show(card));
   console.log('  window', window_(), 'h | chart', chart());
-  console.log('expect: battery 0–100 % with red/amber/grey and 30 days, CO2 from 400 ppm grey→red, readings outside the grey take the bar colour, PM2.5 µg/m³, power in the row colour with 1 decimal and a gauge icon, daily chart past 240 h, weekly past 2160 h, mixed types warn, own options win');
+  for (const period of ['hour', '']) {
+    card = await mk({ entities: [{ entity: 'sensor.door_battery' }], chart: { period } });
+    console.log(`chart period ${JSON.stringify(period)}: chart`, chart());
+  }
+  console.log('expect: battery 0–100 % with red/amber/grey and 30 days, CO2 from 400 ppm grey→red, readings outside the grey take the bar colour, PM2.5 µg/m³, power in the row colour with 1 decimal and a gauge icon, daily chart past 240 h, weekly past 2160 h, mixed types warn, own options win, chart period hour turns smoothing off, an empty one keeps the default');
   process.exit(0);
 })();

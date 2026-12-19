@@ -13,6 +13,7 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 - **Humidity cards:** humidity bars, comfort band and % chart.
 - **`sensor_type`:** `temperature`, `humidity`, `battery`, `carbon_dioxide` or `pm25`. Empty: from the first sensor.
 - **`include`:** rows from areas, floors, labels or devices, with `exclude`.
+- **Theme variables** `trc-dry-color`, `trc-wet-color`, `trc-dot-color`, `trc-dot-ring-color` (README → Theme). Defaults unchanged.
 - **`hours` up to a year.** Long charts are smoothed (daily past 10 days, weekly past 90); `chart: { period: hour }` turns that off.
 
 ### Fixed

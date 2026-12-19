@@ -171,6 +171,19 @@ Any sensor with `state_class: measurement` works: Home Assistant keeps min/max s
 
 On the first three the reading takes the bar colour once it leaves the grey. `stops`, `scale_min`/`scale_max`, `hours` and `decimals` override all of it. Not suited: counters (`energy`, `gas`, `water`, `volume`, `monetary`; their min/max is just the start and end of the window, use a `utility_meter` or `derivative` helper instead), `wind_direction` (an angle: 350° and 10° are neighbours), and sensors without a state class.
 
+### Theme
+
+Colours follow your theme (`primary-color`, `divider-color`, `secondary-background-color`, the text colours). Four more can be set in a theme (without the leading `--`):
+
+| variable | default | |
+|---|---|---|
+| `trc-dry-color` | `#d08a2e` | humidity reading below the comfort band |
+| `trc-wet-color` | `#3987e5` | humidity reading above it |
+| `trc-dot-color` | `#fff` | the dot for the current reading |
+| `trc-dot-ring-color` | `rgba(0, 0, 0, 0.45)` | the ring around that dot |
+
+Bar colours come from `stops`.
+
 ## Examples
 
 ### Inside a section

@@ -275,6 +275,8 @@ const localSchema = (schema, l) => schema.map((x) => {
   return y;
 });
 
+// Theme variables (README → Theme): --trc-dry-color, --trc-wet-color, --trc-dot-color, --trc-dot-ring-color; everything else
+// uses Home Assistant's own (--primary-color, --divider-color, …). Bar colours are computed from stops, so `stops` sets those.
 const STYLE = `
   ha-card { padding: 8px 0 12px; overflow: hidden; }
   .header { padding: 8px 12px 4px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; color: var(--primary-text-color); }
@@ -306,7 +308,7 @@ const STYLE = `
   .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--divider-color); }
   .seg { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
   .dot { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
-    background: #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.45); }
+    background: var(--trc-dot-color, #fff); box-shadow: 0 0 0 2px var(--trc-dot-ring-color, rgba(0, 0, 0, 0.45)); }
   .axis { grid-column: 3; position: relative; height: 14px; font-size: 11px; color: var(--secondary-text-color); margin-top: -6px; }
   .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
   .rows.hum { row-gap: 10px; }
@@ -315,11 +317,11 @@ const STYLE = `
   .hbar.none { visibility: hidden; }
   .hbar .band, .bar .band { position: absolute; top: -1px; bottom: -1px; background: var(--divider-color); }
   .hbar .seg { border-radius: 2px; }
-  .hbar .dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.45); }
+  .hbar .dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; box-shadow: 0 0 0 1.5px var(--trc-dot-ring-color, rgba(0, 0, 0, 0.45)); }
   .rows.hum .now { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
   .hnow { font-size: 11px; font-weight: 400; color: var(--secondary-text-color); }
-  .hnow.dry, .now.dry { color: #d08a2e; }
-  .hnow.wet, .now.wet { color: #3987e5; }
+  .hnow.dry, .now.dry { color: var(--trc-dry-color, #d08a2e); }
+  .hnow.wet, .now.wet { color: var(--trc-wet-color, #3987e5); }
   .warn { grid-column: 1 / -1; font-size: 12px; color: var(--secondary-text-color); }
   .axis.haxis { margin-top: -10px; }
   ha-card.frameless { background: none; border: none; box-shadow: none; border-radius: 0; padding: 0 0 4px; }

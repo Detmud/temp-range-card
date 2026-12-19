@@ -254,11 +254,16 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - Rows redraw only when their own sensors change; until the first min/max arrive they stay hidden, so the scale doesn't jump.
 - The chart is Home Assistant's `statistics-graph`, created through the card helpers; `chart.height` switches it to fixed-height mode. The % chart is a second one, built on the first switch and kept.
 
+## Changes and feedback
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md). Bugs and ideas: [open an issue](https://github.com/mawmawmawm/temp-range-card/issues/new/choose).
+
 ## Development
 
 - One file, `temp-range-card.js`, no build step and no dependencies.
-- `tests/`: jsdom checks of the card logic (see `tests/README.md`).
+- `tests/run.sh`: jsdom checks of the card logic (see `tests/README.md`).
 - `demo/index.html` renders the card with invented demo data and a stand-in chart; the screenshots come from it via `demo/shoot.js`.
+- Pull requests welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

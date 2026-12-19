@@ -1,0 +1,22 @@
+name: Feature request
+description: An idea or an option you're missing
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like
+      description: The feature or option, as you'd use it. A sketch or screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Your setup
+      description: What you'd use it for (sensors, dashboard layout, phone or tablet).
+  - type: textarea
+    id: config
+    attributes:
+      label: Current card configuration
+      description: Optional, the card's YAML.
+      render: yaml

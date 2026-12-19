@@ -1,0 +1,43 @@
+name: Bug report
+description: Something looks wrong or doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you see, and what you expected instead. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Card configuration
+      description: The card's YAML (card editor → Show code editor). Sensor names can stay as they are or be shortened.
+      render: yaml
+    validations:
+      required: true
+  - type: input
+    id: card_version
+    attributes:
+      label: Card version
+      description: HACS shows it; the browser console also logs `TEMP-RANGE-CARD vX.Y.Z` on load.
+      placeholder: 0.5.0
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      placeholder: 2026.12.1
+  - type: input
+    id: client
+    attributes:
+      label: Browser or app
+      placeholder: Companion app on Android, Firefox on desktop, …
+  - type: textarea
+    id: console
+    attributes:
+      label: Errors in the browser console
+      description: Optional. Anything mentioning temp-range-card.
+      render: text

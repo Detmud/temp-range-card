@@ -1,0 +1,9 @@
+loading while fetch pending: true
+loading after fetch: false | row a: a18.022.520.3°
+chart cfg: {"chart_type":"line","period":"hour","stat_types":["mean"],"hide_legend":true,"days_to_show":1,"min_y_axis":18,"max_y_axis":24,"fit_y_data":false,"type":"statistics-graph","entities":[{"entity":"sensor.a","color":"#2a78d6"},{"entity":"sensor.b","color":"#eb6834"}]}
+renders after unrelated change: 0
+renders after own change: 1 | now: 21.0°
+chart rebuilt after setConfig: true {"chart_type":"line","period":"5minute","stat_types":["mean"],"hide_legend":true,"days_to_show":1,"type":"statistics-graph","entities":[{"entity":"sensor.a","color":"#2a78d6"}]}
+chart false -> no chart: true
+overrides only -> not loading, no fetch needed: true
+grid columns: grid-template-columns: var(--trc-name-width, 100px) minmax(4ch, auto) minmax(48px, 1fr) minmax(4ch, auto) minmax(6ch, auto)

@@ -1,0 +1,4 @@
+{"min_y_axis":18,"height":248} -> grid_options {"rows":1} height key leaked: false | container "248px" | el "height: 100%; display: block;"
+{"height":"15rem","grid_options":{"columns":6}} -> grid_options {"columns":6,"rows":1} height key leaked: false | container "15rem" | el "height: 100%; display: block;"
+{"min_y_axis":18} -> grid_options undefined height key leaked: false | container "" | el ""
+true -> grid_options undefined height key leaked: false | container "" | el ""

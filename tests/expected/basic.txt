@@ -1,0 +1,16 @@
+empty config throws: entities: list at least one temperature sensor
+ws calls: [{"type":"recorder/statistic_during_period","statistic_id":"sensor.a","types":["min","max"],"rolling_window":{"duration":{"hours":24}},"units":{"temperature":"°C"}},{"type":"recorder/statistic_during_period","statistic_id":"sensor.c","types":["min","max"],"rolling_window":{"duration":{"hours":24}},"units":{"temperature":"°C"}}]
+chart cfg: {"chart_type":"line","period":"5minute","stat_types":["mean"],"hide_legend":true,"days_to_show":1,"type":"statistics-graph","entities":[{"entity":"sensor.a","color":"#2a78d6"},{"entity":"sensor.b","color":"#eb6834","name":"Kids <x>"},{"entity":"sensor.c","color":"#1baf7a"},{"entity":"sensor.missing","color":"#eda100"}]}
+a | 20.3 |  | 21.4 | 20.3° | seg: true dot: 71.66666666666669%
+Kids <x> | 16.7 |  | 21.2 | 19.3° | seg: true dot: 55.000000000000014%
+c | – |  | – | – | seg: false dot: undefined
+sensor.missing | – |  | – | – | seg: false dot: undefined
+axis: 16@0% 17@16.666666666666664% 18@33.33333333333333% 19@50% 20@66.66666666666666% 21@83.33333333333334% 22@100%
+header: Indoor°C% | escaped: true
+more-info: {"entityId":"sensor.a"}
+stub: {"entities":[{"entity":"sensor.t"}]}
+F row: f62.075.070.5° units: {"temperature":"°F"} chart: false
+F grad: linear-gradient(to right, rgb(54,130,223), rgb(116,135,155), rgb(137,135,129), rgb(187,118
+chart:false -> swatches: 0 (expect 0) | chart on -> swatches: 4 (expect 4)
+show_chart:false -> chart: false swatches: 0 (expect false 0)
+F axis: 60 65 70 75 80

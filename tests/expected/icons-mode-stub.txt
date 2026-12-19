@@ -1,0 +1,20 @@
+icon mode:
+ mdi:sofa/rgb(42, 120, 214) [] title=Wohn
+ mdi:stove/rgb(235, 104, 52) [] title=Küche
+ mdi:water-thermometer/rgb(27, 175, 122) [] title=bad_temperature
+ mdi:bed/rgb(237, 161, 0) [] title=lonely_temperature
+ mdi:server/rgb(194, 37, 92) [] title=diag_temperature
+  expect: sofa (device area) / stove (entity area) / water-thermometer (no area icon -> entity icon) / bed (row icon) / server
+name width icon mode: 24px (expect 24px) | swatches: 0
+both mode first row: mdi:sofa/rgb(42, 120, 214) [Wohn] title=Wohn | width 100px (expect 100px)
+icon + chart off: mdi:sofa/rgb(42, 120, 214) [] title=Wohn | width 30px (expect 30px, icon keeps the row colour)
+default name mode: no-icon [Wohn] title=Wohn | swatches 5
+first load mode: temp (expect temp)
+stored: {"temp-range-card:mode::sensor.wohn_temperature":"hum"}
+reload remembers: hum (expect hum) | pressed %: true | last chart entity: sensor.wohn_humidity
+chart_mode humidity, nothing stored: hum (expect hum)
+chart_mode humidity without humidity rows: temp (expect temp) | switch: false
+stub: {"entities":[{"entity":"sensor.bad_temperature","name":"Bad"},{"entity":"sensor.kueche_temperature","name":"Küche"},{"entity":"sensor.wohn_temperature","name":"Wohnzimmer"}]}
+  expect: Bad, Küche (first sensor of the area), Wohnzimmer (via device); no lonely (no area), no diagnostic
+stub without registry: {"entities":[{"entity":"sensor.wohn_temperature"},{"entity":"sensor.kueche_temperature"},{"entity":"sensor.bad_temperature"}]}
+labels: Rows show | Chart starts on | row fields: entity,name,icon,color,humidity_entity,humidity,min_entity,max_entity

@@ -1,0 +1,6 @@
+v0.2 bare ids + chart object | rows 2 | names a/b | width 100px | chart true | icons 0
+v0.2 chart: false            | rows 1 | names a | width 100px | chart false | icons 0
+v0.3 section setup           | rows 2 | names A/b | width 100px | chart true | icons 0
+v0.3 fixed scale + stops     | rows 1 | names a | width 100px | chart true | icons 0
+v0.4 humidity keys           | rows 2 | names a/b | width 100px | chart false | icons 0
+expect: all rows render, names (no icons), width 100px everywhere, charts as configured

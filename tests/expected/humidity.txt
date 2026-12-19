@@ -1,0 +1,19 @@
+resolved: ["sensor.wohn_humidity","sensor.bad_feuchte","sensor.cgs1_humidity",null,"sensor.keller_feuchte"]
+  expect: ["sensor.wohn_humidity","sensor.bad_feuchte","sensor.cgs1_humidity",null,"sensor.keller_feuchte"]
+ws humidity calls (no units): sensor.wohn_humidity, sensor.bad_feuchte, sensor.cgs1_humidity, sensor.keller_feuchte
+  Wohn | now: 21.2°47 % | hnow class: hnow | hbar: Humidity 44–52 % seg 30%+10%
+  Bad | now: 22.0°66 % | hnow class: hnow wet | hbar: Humidity 55–93 % seg 43.75%+47.5%
+  Ess | now: 21.0°35 % | hnow class: hnow dry | hbar: Humidity 35–41 % seg 18.75%+7.5%
+  FBH | now: 27.0° | hnow class: - | hbar: spacer
+  Keller | now: 12.0°64 % | hnow class: hnow wet | hbar: Humidity 62–66 % seg 52.5%+4.999999999999993%
+rows.hum: true | haxis: 20 40 60 80 100 % (expect 20 40 60 80 100 %: data 35..93 widens 30..70, step 20)
+switch shown: true | in chartbox: true | temp label: °C
+more-info targets: sensor.bad_feuchte, sensor.bad_feuchte, sensor.bad_temperature
+hum chart created: true {"chart_type":"line","period":"hour","stat_types":["mean"],"hide_legend":true,"days_to_show":1,"min_y_axis":30,"max_y_axis":70,"fit_y_data":true,"type":"statistics-graph","entities":[{"entity":"sensor.wohn_humidity","color":"#2a78d6","name":"Wohn"},{"entity":"sensor.bad_feuchte","color":"#eb6834","name":"Bad"},{"entity":"sensor.cgs1_humidity","color":"#1baf7a","name":"Ess"},{"entity":"sensor.keller_feuchte","color":"#c2255c","name":"Keller"}],"grid_options":{"rows":1}}
+displays after flip: sensor.wohn_temperature="none" sensor.wohn_humidity="block" | pressed: true
+back to °C, no new chart: true "block" "none"
+after registry change: ["sensor.wohn_humidity",null,"sensor.cgs1_humidity",null,"sensor.keller_feuchte"] | row 2 hbar: hbar none
+humidity:false -> hbar: false bars: false switch: false rows.hum: false
+title -> switch in header: true
+chart:false -> switch: false | hbar still: true
+humidity_chart override: {"chart_type":"line","period":"5minute","stat_types":["mean"],"hide_legend":true,"days_to_show":1,"min_y_axis":20,"max_y_axis":60,"fit_y_data":false,"type":"statistics-graph","entities":[{"entity":"sensor.keller_feuchte","color":"#2a78d6"}]} | hnow class (64 > 50): hnow wet

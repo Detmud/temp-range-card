@@ -301,6 +301,7 @@ const STYLE = `
   .name.ic ha-icon { --mdc-icon-size: 18px; flex: none; }
   .name.ic span { overflow: hidden; text-overflow: ellipsis; }
   .sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .mn, .mx, .now { white-space: nowrap; }
   .mn, .mx { font-size: 13px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
   .mn { text-align: right; }
   .now { font-size: 15px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--primary-text-color); }
@@ -461,6 +462,8 @@ class TempRangeCard extends HTMLElement {
     this._chartEl = this.shadowRoot.querySelector('.chart');
     this._rowsEl = this.shadowRoot.querySelector('.rows');
     this._modeEl = this.shadowRoot.querySelector('.mode');
+    this._resize?.disconnect();
+    if (window.ResizeObserver) (this._resize = new ResizeObserver(() => this._thinAxis())).observe(this._rowsEl);
     this._modeEl.addEventListener('click', (ev) => {
       const m = ev.composedPath().find((n) => n.dataset?.mode)?.dataset.mode;
       if (m) this._setMode(m);
@@ -473,6 +476,20 @@ class TempRangeCard extends HTMLElement {
     this._rowsEl.addEventListener('keydown', (ev) => {
       if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute?.('role') === 'button') { ev.preventDefault(); open(ev); }
     });
+  }
+
+  // narrow cards: a scale label that would touch the one before it is hidden; checked after each redraw and resize
+  _thinAxis() {
+    for (const ax of this._rowsEl.querySelectorAll('.axis')) {
+      let right = -Infinity;
+      for (const span of ax.querySelectorAll('span')) {
+        span.style.visibility = '';
+        const b = span.getBoundingClientRect();
+        if (!b.width) return; // not laid out yet (hidden view); the resize observer comes back
+        if (b.left < right + 4) span.style.visibility = 'hidden';
+        else right = b.right;
+      }
+    }
   }
 
   // Rows changed which sensors they read (config or humidity lookup): start data and charts afresh.
@@ -756,6 +773,7 @@ class TempRangeCard extends HTMLElement {
       this._html = html;
       const focus = this.shadowRoot.activeElement?.dataset?.focus;
       this._rowsEl.innerHTML = html;
+      this._thinAxis();
       if (focus) [...this._rowsEl.querySelectorAll('[data-focus]')].find((el) => el.dataset.focus === focus)?.focus();
     }
   }

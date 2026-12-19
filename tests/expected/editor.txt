@@ -6,6 +6,6 @@ plain ids: rejected -> The visual editor needs each sensor as "- entity: sensor.
 entity fields: entity, name, icon, color, humidity_entity, humidity, min_entity, max_entity | label_field entity
 stub: {"entities":[{"entity":"sensor.t"}]}
 labels: Card frame | undefined | helper: Empty: the chart picks its own. 4 section rows = 248 px.
-defaults: {"row_label":"name","hours":24,"frame":true,"show_scale":true,"show_chart":true,"fit_y_data":true,"humidity":true,"chart_mode":"temperature","min_y_axis":30,"max_y_axis":70}
-v0.6 include selector: {"target":{"entity":[{"domain":"sensor","device_class":"temperature"},{"domain":"sensor","device_class":"humidity"}]}} | labels: Also include / Sensor type / Sensors
+defaults: {"row_label":"name","frame":true,"show_scale":true,"show_chart":true,"fit_y_data":true,"humidity":true,"chart_mode":"temperature","min_y_axis":30,"max_y_axis":70}
+v0.6 include selector: {"target":{"entity":{"domain":"sensor"}}} | labels: Also include / Sensor type / Sensors
 include only: accepted

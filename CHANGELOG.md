@@ -6,14 +6,16 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 
 ### New
 - **Humidity cards.** A card whose sensors are humidity sensors shows humidity on the bars: 24 h range, the comfort band behind each bar, `%` and the % chart. The new option `sensor_type` (`temperature` or `humidity`) sets it; when unset, the first sensor's device class decides. One sensor type per card; a card mixing types shows a hint under the rows.
+- **Batteries, CO2, PM2.5 and other sensors.** Any sensor with `state_class: measurement` can fill a card; its device class sets the colours. Battery cards: 0–100 % scale, red below 15 %, amber to 30 %, a 7-day window. CO2 cards: scale from 400 ppm, amber from 1000, red from 2000. PM2.5 cards: amber from 15 µg/m³, red from 35. Other types (power, lux, …): bars in the row colour, values with their unit. `sensor_type` takes `battery`, `carbon_dioxide` and `pm25` too; `stops` works in the card's unit.
+- **Longer windows.** `hours` goes up to a year (8760); past 10 days the chart switches to hourly, past 90 days to daily statistics.
 - **Rows from areas, floors and labels.** `include` takes sensors the way an action's target does (`floor_id`, `area_id`, `label_id`, `device_id`, `entity_id`, plus `exclude`). Sensors that join an area or label later show up without editing the card. `entities` is optional when `include` is set.
 
 ### Editor
-- New fields **Also include** (Home Assistant's target picker) and **Sensor type**. The sensor list offers temperature and humidity sensors.
-- **Decimals** has no fixed default in the form any more: empty is 1, on humidity cards 0.
+- New fields **Also include** (Home Assistant's target picker) and **Sensor type**. The sensor lists offer all sensors.
+- **Decimals** and **Window** have no fixed default in the form any more: empty is 1 decimal (0 on humidity, battery, CO2 and PM2.5 cards) and 24 h (7 days on battery cards).
 
 ### Upgrading
-Nothing to change. A card whose first sensor is a humidity sensor now renders as a humidity card (before it used temperature colours and `°`).
+Nothing to change. A card whose first sensor is a humidity, battery, CO2 or other non-temperature sensor now renders as that type (before it used temperature colours and `°`). Scales wider than 60 get a tick every 20 instead of every 10.
 
 ## [0.5.1](https://github.com/mawmawmawm/temp-range-card/releases/tag/v0.5.1) - 2026-12-19
 

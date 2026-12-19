@@ -1,10 +1,10 @@
-evil colour above the last stop  | rejected: stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
-evil colour below the first stop | rejected: stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
-colour name                      | rejected: stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
-missing colour                   | rejected: stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
-position not a number            | rejected: stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
-not a list                       | rejected: stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
-empty list                       | rejected: stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
+evil colour above the last stop  | rejected: stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
+evil colour below the first stop | rejected: stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
+colour name                      | rejected: stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
+missing colour                   | rejected: stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
+position not a number            | rejected: stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
+not a list                       | rejected: stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
+empty list                       | rejected: stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]
 #rgb, #rrggbb, #rrggbbaa         | accepted | img: false | raw stop text: false | segs: rgb(153,112,107), rgb(165,94,91), rgb(178,76,74), rgb(190,59,58), rgb(198,47,47) / rgb(57,102,156), rgb(75,109,150), rgb(93,117,144), rgb(111,124,138), rgb(129,132,132)
 numeric strings as positions     | accepted | img: false | raw stop text: false | segs: rgb(136,64,92), rgb(153,59,80), rgb(170,55,68), rgb(187,50,55), rgb(198,47,47) / rgb(56,85,150), rgb(69,81,141), rgb(82,78,132), rgb(95,74,122), rgb(107,71,113)
 pwned: false

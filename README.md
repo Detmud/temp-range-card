@@ -20,6 +20,7 @@ Every room's last 24 hours on one scale: a temperature chart, and per room a min
 - **Built-in chart.** Home Assistant's own `statistics-graph`, line colours matched to the row swatches, so the rows double as the legend.
 - **Humidity, optional.** A thin humidity bar under each temperature bar (24 h range, 40–60 % shaded) and the current humidity under the temperature. A °C / % switch flips the chart. The humidity sensor of the same device is picked up by itself; pick another per room, or turn it off.
 - **Humidity cards.** A card of humidity sensors shows humidity on the bars: 24 h range, comfort band, % chart.
+- **Batteries, CO2, PM2.5 and other sensors.** Same rows for any sensor with statistics: battery cards colour low levels and look back 7 days, CO2 and PM2.5 cards colour high readings; anything else (power, lux, …) gets bars in the row colour. One sensor type per card.
 - **Rows from areas, floors and labels.** `include` picks sensors the way an action's target does; a new sensor in the room shows up by itself.
 - **Icons instead of names.** `row_label: icon` shows each room's icon in the row colour; on a phone the bars get about two thirds more room.
 - **Fits into sections.** `frame: false` drops the card's own box, `chart.height` matches the chart to a section's grid rows.
@@ -88,7 +89,7 @@ Every option is optional except `entities`, and the visual editor offers the sam
 
 | key | default | |
 |---|---|---|
-| `entity` | required | temperature or humidity sensor (one type per card, see `sensor_type`) |
+| `entity` | required | sensor with `state_class: measurement`: temperature, humidity or [another type](#other-sensors) (one type per card, see `sensor_type`) |
 | `name` | the sensor's name | row name |
 | `icon` | the room's (area's) icon, then the sensor's | shown when `row_label` is `icon` or `both` |
 | `color` | built-in palette | chart line, swatch and icon colour |
@@ -112,11 +113,11 @@ Rows from areas, floors, labels or devices, so a new sensor shows up without edi
 | option | default | |
 |---|---|---|
 | `title`, `icon` | – | card header |
-| `sensor_type` | from the first sensor | `temperature` or `humidity`. Set it for sensors without a device class |
+| `sensor_type` | from the first sensor | `temperature`, `humidity`, `battery`, `carbon_dioxide` or `pm25`. Set it for sensors without a device class, or for a card of `include` rows only |
 | `row_label` | `name` | `name`, `icon` (the row's icon instead of the name; name on hover) or `both` |
 | `name_width` | `100`, with `icon` `24` | name column in px; cards with the same width line up |
-| `hours` | `24` | window for min/max and the chart |
-| `decimals` | `1`, humidity cards `0` | |
+| `hours` | `24`, battery cards `168` | window for min/max and the chart, up to a year; past 10 days the chart shows hourly, past 90 days daily statistics |
+| `decimals` | `1`; humidity, battery, CO2 and PM2.5 cards `0` | |
 | `frame` | `true` | `false` drops the card's background, border and padding |
 
 ### Scale
@@ -124,8 +125,8 @@ Rows from areas, floors, labels or devices, so a new sensor shows up without edi
 | option | default | |
 |---|---|---|
 | `show_scale` | `true` | scale row under the bars |
-| `scale_min`, `scale_max` | from the data | fixed scale; otherwise floor(lowest) … ceil(highest), ticks every 1/2/5/10° |
-| `stops` | see below | bar colours `[[temperature, '#hex'], …]`, interpolated; hex colours only (YAML only) |
+| `scale_min`, `scale_max` | from the data | fixed scale; otherwise floor(lowest) … ceil(highest), ticks every 1/2/5/10/20/50/… |
+| `stops` | see below | bar colours `[[value, '#hex'], …]` in the card's unit, interpolated; hex colours only (YAML only) |
 
 Default `stops` (°C): `[[14, '#1c5cab'], [17, '#3987e5'], [19, '#898781'], [21, '#898781'], [23, '#e66767'], [26, '#c62f2f']]`. Sensors in °F get the same stops converted.
 
@@ -149,6 +150,19 @@ A card of humidity sensors (first sensor with `device_class: humidity`, or `sens
 | `humidity_scale_min`, `humidity_scale_max` | 30–70 %, widened to the data | humidity scale, also of humidity cards |
 | `humidity_chart` | `min_y_axis: 30`, `max_y_axis: 70`, `fit_y_data: true` | `statistics-graph` options for the % chart; anything not set (period, height, …) comes from `chart` |
 | `humidity_comfort` | `[40, 60]` | shaded band; below it the reading turns amber, above it blue (YAML only) |
+
+### Other sensors
+
+Any sensor with `state_class: measurement` works: Home Assistant keeps min/max statistics only for those. Its `device_class` sets what the colours mean; all rows of a card share one type and unit.
+
+| `device_class` | bar colours | scale | window |
+|---|---|---|---|
+| `battery` | red below 15 %, amber to 30 %, grey above | 0–100 % | 7 days |
+| `carbon_dioxide` | grey to 1000 ppm, amber at 1500, red from 2000 | from 400 ppm | 24 h |
+| `pm25` | grey to 15 µg/m³, amber at 25, red from 35 | from 0 | 24 h |
+| anything else (`power`, `illuminance`, `pressure`, `signal_strength`, `distance`, …) | the row colour | from the data | 24 h |
+
+`stops`, `scale_min`/`scale_max`, `hours` and `decimals` override all of it. Not suited: counters (`energy`, `gas`, `water`, `volume`, `monetary`; their min/max is just the start and end of the window, use a `utility_meter` or `derivative` helper instead), `wind_direction` (an angle: 350° and 10° are neighbours), and sensors without a state class.
 
 ## Examples
 
@@ -225,6 +239,16 @@ include:
     entity_id: sensor.bedroom_valve_temperature
 ```
 
+### Batteries
+
+```yaml
+type: custom:temp-range-card
+title: Batteries
+include:
+  label_id: battery
+sensor_type: battery     # include alone needs the type
+```
+
 ### On a phone: icons instead of names
 
 ```yaml
@@ -284,7 +308,7 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - **Config error about `stops`.** Each entry needs a number and a hex colour: `[[14, '#1c5cab'], [26, '#c62f2f']]`. Colour names like `red` don't work there.
 - **`include` brings a sensor you don't want** (a thermostat's or valve's own sensor): add it under `include: exclude:`, or hide the entity in Home Assistant.
 - **`include` misses a sensor.** It needs the card's sensor type and `state_class: measurement`, and is left out when hidden or diagnostic. Or list it under `entities`.
-- **"not a temperature sensor" under the rows.** The card mixes temperature and humidity sensors; use one card per type.
+- **"not a temperature sensor" under the rows.** The card mixes sensor types (e.g. temperature and humidity); use one card per type.
 - **A humidity sensor shows `°`.** It has no device class: set `sensor_type: humidity`.
 - **The visual editor says the config is not supported.** The sensors are listed as bare ids (`- sensor.x`); write them as `- entity: sensor.x`. Or the card has `chart: false` (still fine in YAML); the editor needs `show_chart: false`.
 
@@ -292,9 +316,9 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 
 - Min and max: the websocket command `recorder/statistic_during_period` with a rolling window of `hours`, extended by the live state, refreshed every 5 minutes. Humidity the same way.
 - Humidity sensor lookup: sensors with `device_class: humidity` on the temperature sensor's device; the one whose id matches with `temperature` → `humidity` wins, then the first that is neither hidden nor diagnostic.
-- Row icons: the row's `icon`, else the icon of the sensor's area (or its device's area), else the sensor's icon, else a thermometer (humidity cards: a drop).
+- Row icons: the row's `icon`, else the icon of the sensor's area (or its device's area), else the sensor's icon, else one for the card's type (thermometer, drop, battery, CO2, dots; others a gauge).
 - `include`: the sensor's own area, else its device's; labels count on the sensor, its device and its area; floors through their areas. Read from Home Assistant's registries, again whenever they change.
-- `sensor_type`: when unset, the first sensor's `device_class` decides (humidity → humidity card, else temperature).
+- `sensor_type`: when unset, the first sensor's `device_class` decides; without one, temperature.
 - The °C / % choice is stored in the browser's local storage per card (title + sensors); `chart_mode` only sets the start.
 - A new card from the card picker gets one temperature sensor per area (up to 8, named after the area), else the first three.
 - Rows redraw only when their own sensors change; until the first min/max arrive they stay hidden, so the scale doesn't jump.

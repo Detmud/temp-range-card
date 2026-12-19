@@ -6,6 +6,13 @@ const STOPS_C = [[14, '#1c5cab'], [17, '#3987e5'], [19, '#898781'], [21, '#89878
 const TEMP_UNITS = ['°C', '°F', 'K'];
 const HUM_COMFORT = [40, 60];
 const humStops = ([a, b]) => [[a - 10, '#d08a2e'], [a, '#898781'], [b, '#898781'], [b + 10, '#3987e5'], [b + 25, '#1c5cab']];
+// Other device classes: bar colours, fixed scale ends, default window, icon. Any device class without a profile
+// (power, lux, …) gets a plain bar in the row colour; temperature and humidity keep their own paths below.
+const PROFILES = {
+  battery: { stops: [[15, '#c62f2f'], [22, '#d08a2e'], [30, '#898781']], min: 0, max: 100, hours: 168, icon: 'mdi:battery' },
+  carbon_dioxide: { stops: [[1000, '#898781'], [1500, '#d08a2e'], [2000, '#c62f2f']], min: 400, icon: 'mdi:molecule-co2' },
+  pm25: { stops: [[15, '#898781'], [25, '#d08a2e'], [35, '#c62f2f']], min: 0, icon: 'mdi:blur' },
+};
 const REFRESH_MS = 300000;
 const CHART_DEFAULTS = { chart_type: 'line', period: '5minute', stat_types: ['mean'], hide_legend: true };
 
@@ -31,8 +38,10 @@ const colorAt = (stops, v) => {
   }
   return rgb(stops[stops.length - 1][1]);
 };
-const tickStep = (span) => (span <= 6 ? 1 : span <= 12 ? 2 : span <= 30 ? 5 : 10);
-const SENSOR_TYPES = ['temperature', 'humidity'];
+const tickStep = (span) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((s) => span / s <= 6) || 2000;
+// 5-minute statistics are kept for 10 days by default; longer windows read the hourly or daily ones
+const chartPeriod = (hours) => (hours <= 240 ? '5minute' : hours <= 2160 ? 'hour' : 'day');
+const SENSOR_TYPES = ['temperature', 'humidity', ...Object.keys(PROFILES)];
 const list = (v) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(String));
 // What an action target reaches: entity_id directly; floor_id, area_id, device_id, label_id indirectly (labels on
 // entities, devices and areas; an entity's own area wins over its device's). Like HA, indirect matches skip hidden
@@ -50,7 +59,7 @@ const targetEntities = (hass, t) => {
 };
 
 const num_box = (extra = {}) => ({ number: { mode: 'box', ...extra } });
-const SENSOR_FILTER = SENSOR_TYPES.map((device_class) => ({ domain: 'sensor', device_class }));
+const SENSOR_FILTER = { domain: 'sensor' };
 // Editor: sensors first, then header, rows, window; Scale, Chart and Humidity fold out.
 const FORM_SCHEMA = [
   { name: 'entities', selector: { object: {
@@ -68,7 +77,8 @@ const FORM_SCHEMA = [
   } } },
   { name: 'include', selector: { target: { entity: SENSOR_FILTER } } },
   { name: 'sensor_type', selector: { select: { mode: 'dropdown', options: [
-    { value: 'temperature', label: 'Temperature' }, { value: 'humidity', label: 'Humidity' }] } } },
+    { value: 'temperature', label: 'Temperature' }, { value: 'humidity', label: 'Humidity' }, { value: 'battery', label: 'Battery' },
+    { value: 'carbon_dioxide', label: 'CO2' }, { value: 'pm25', label: 'PM2.5' }] } } },
   { type: 'grid', name: '', schema: [{ name: 'title', selector: { text: {} } }, { name: 'icon', selector: { icon: {} } }] },
   { type: 'grid', name: '', schema: [
     { name: 'row_label', default: 'name', selector: { select: { mode: 'dropdown', options: [
@@ -76,7 +86,7 @@ const FORM_SCHEMA = [
     { name: 'name_width', selector: num_box({ min: 16, max: 300, unit_of_measurement: 'px' }) },
   ] },
   { type: 'grid', name: '', schema: [
-    { name: 'hours', default: 24, selector: num_box({ min: 1, max: 240, unit_of_measurement: 'h' }) },
+    { name: 'hours', selector: num_box({ min: 1, max: 8760, unit_of_measurement: 'h' }) },
     { name: 'decimals', selector: num_box({ min: 0, max: 2 }) },
   ] },
   { name: 'frame', default: true, selector: { boolean: {} } },
@@ -124,7 +134,8 @@ const FORM_HELPERS = {
   entities: 'Drag to reorder. Per sensor: name, icon, colour, humidity, optional min/max sensors.',
   include: 'Areas, floors, labels or devices: their sensors of the card\'s type are added after the list. Hidden and diagnostic sensors are left out.',
   sensor_type: 'Empty: from the first sensor. One type per card.',
-  decimals: 'Empty: 1, on humidity cards 0.',
+  hours: 'Empty: 24 h, on battery cards 7 days.',
+  decimals: 'Empty: 1, on humidity, battery, CO2 and PM2.5 cards 0.',
   row_label: 'Icons leave the bars more room on a phone.',
   name_width: 'Empty: 100 px, 24 px with icons only.',
   frame: 'Turn off inside a section that has its own background.',
@@ -241,10 +252,10 @@ class TempRangeCard extends HTMLElement {
       throw new Error('entities: list at least one sensor, or set include');
     }
     if (config.sensor_type != null && !SENSOR_TYPES.includes(config.sensor_type)) {
-      throw new Error('sensor_type: temperature or humidity');
+      throw new Error(`sensor_type: one of ${SENSOR_TYPES.join(', ')}`);
     }
     if (config.stops != null && !validStops(config.stops)) {
-      throw new Error("stops: a list of [temperature, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]");
+      throw new Error("stops: a list of [value, '#hex colour'] pairs, e.g. [[14, '#1c5cab'], [26, '#c62f2f']]");
     }
     this._explicit = (config.entities || []).map((e, i) => {
       const o = typeof e === 'string' ? { entity: e } : { ...e };
@@ -255,7 +266,7 @@ class TempRangeCard extends HTMLElement {
     });
     this._rows = this._explicit.map((r) => ({ ...r }));
     this._kind = config.sensor_type || 'temperature';
-    this._config = { hours: 24, chart: true, show_scale: true, humidity: true, row_label: 'name', ...config };
+    this._config = { chart: true, show_scale: true, humidity: true, row_label: 'name', ...config };
     this._config.name_width = Number(config.name_width) || (this._config.row_label === 'icon' ? 24 : 100);
     this._config.chartOn = config.chart !== false && config.show_chart !== false;
     this._token += 1;
@@ -348,7 +359,7 @@ class TempRangeCard extends HTMLElement {
     const key = [hass.entities, hass.devices, hass.areas, hass.states[first]?.attributes.device_class];
     if (this._resolvedFor && key.every((k, i) => k === this._resolvedFor[i])) return;
     this._resolvedFor = key;
-    const kind = c.sensor_type || (key[3] === 'humidity' ? 'humidity' : 'temperature');
+    const kind = c.sensor_type || key[3] || 'temperature';
     const ents = hass.entities || {}, devs = hass.devices || {}, areas = hass.areas || {};
     const rows = this._explicit.map((r) => ({ ...r, hum: null }));
     if (c.include != null && hass.entities) {
@@ -398,6 +409,10 @@ class TempRangeCard extends HTMLElement {
     this._resetData();
   }
 
+  _hours() {
+    return this._config.hours ?? PROFILES[this._kind]?.hours ?? 24;
+  }
+
   _setMode(mode) {
     if (mode === this._mode) return;
     this._mode = mode;
@@ -420,6 +435,8 @@ class TempRangeCard extends HTMLElement {
     try {
       const c = this._config;
       const { height, ...opts } = typeof c.chart === 'object' ? c.chart : {};
+      const hours = this._hours(), P = PROFILES[this._kind] || {};
+      const base0 = { ...CHART_DEFAULTS, period: chartPeriod(hours), days_to_show: hours / 24 };
       let cfg;
       // the % chart of a temperature card (its rows' humidity twins), or the only chart of a humidity card
       if (mode === 'hum' || this._kind === 'humidity') {
@@ -429,14 +446,14 @@ class TempRangeCard extends HTMLElement {
         const src = mode === 'hum' ? this._rows.filter((r) => r.hum).map((r) => ({ ...r, entity: r.hum })) : this._rows;
         if (!src.length) return;
         cfg = {
-          ...CHART_DEFAULTS, days_to_show: c.hours / 24, ...base, min_y_axis: band[0] - 10, max_y_axis: band[1] + 10, fit_y_data: true, ...hopts,
+          ...base0, ...base, min_y_axis: band[0] - 10, max_y_axis: band[1] + 10, fit_y_data: true, ...hopts,
           type: 'statistics-graph',
           entities: src.map((r) => ({ entity: r.entity, color: r.color, ...(r.name ? { name: r.name } : {}) })),
         };
       } else {
         if (!this._rows.length) return;
         cfg = {
-          ...CHART_DEFAULTS, days_to_show: c.hours / 24, ...opts,
+          ...base0, min_y_axis: P.min, max_y_axis: P.max, ...opts,
           type: 'statistics-graph',
           entities: this._rows.map((r) => ({ entity: r.entity, color: r.color, ...(r.name ? { name: r.name } : {}) })),
         };
@@ -474,7 +491,7 @@ class TempRangeCard extends HTMLElement {
     this._fetching = true;
     this._fetchedAt = Date.now();
     const token = this._token;
-    const hours = this._config.hours;
+    const hours = this._hours();
     try {
       const ids = [
         ...this._rows.filter((r) => !(r.min_entity && r.max_entity)).map((r) => r.entity),
@@ -528,9 +545,9 @@ class TempRangeCard extends HTMLElement {
     const c = this._config;
     const rows = this._values();
     const unit = rows.find((x) => x.s)?.s.attributes.unit_of_measurement;
-    const isHum = this._kind === 'humidity';
+    const isHum = this._kind === 'humidity', isTemp = this._kind === 'temperature', P = PROFILES[this._kind];
     const band = c.humidity_comfort || HUM_COMFORT;
-    const fmt = (v) => (v === null ? '–' : v.toFixed(c.decimals ?? (isHum ? 0 : 1)));
+    const fmt = (v) => (v === null ? '–' : v.toFixed(c.decimals ?? (isHum || P ? 0 : 1)));
     let T, stops, suffix;
     if (isHum) {
       T = this._humScale(rows.flatMap((x) => [x.mn, x.mx, x.now]), band, c.humidity_scale_min ?? c.scale_min, c.humidity_scale_max ?? c.scale_max);
@@ -539,11 +556,11 @@ class TempRangeCard extends HTMLElement {
     } else {
       const lows = rows.flatMap((x) => [x.mn, x.now]).filter((x) => x !== null);
       const highs = rows.flatMap((x) => [x.mx, x.now]).filter((x) => x !== null);
-      const lo = c.scale_min ?? (lows.length ? Math.floor(Math.min(...lows)) : 0);
-      const hi = c.scale_max ?? Math.max(highs.length ? Math.ceil(Math.max(...highs)) : lo + 2, lo + 2);
+      const lo = c.scale_min ?? P?.min ?? (lows.length ? Math.floor(Math.min(...lows)) : 0);
+      const hi = c.scale_max ?? P?.max ?? Math.max(highs.length ? Math.ceil(Math.max(...highs)) : lo + 2, lo + 2);
       T = this._scale(lo, hi, tickStep(hi - lo || 1));
-      stops = c.stops || (unit === '°F' ? STOPS_C.map(([t, col]) => [t * 9 / 5 + 32, col]) : STOPS_C);
-      suffix = unit === 'K' ? ' K' : '°';
+      stops = c.stops || (!isTemp ? P?.stops : unit === '°F' ? STOPS_C.map(([t, col]) => [t * 9 / 5 + 32, col]) : STOPS_C);
+      suffix = !isTemp ? (unit ? ` ${unit}` : '') : unit === 'K' ? ' K' : '°';
     }
     const bandDiv = (S) => `<div class="band" style="left:${S.pos(S.band[0])}%;width:${S.pos(S.band[1]) - S.pos(S.band[0])}%"></div>`;
     const wetness = (v, S) => (v === null ? '' : v < S.band[0] ? ' dry' : v > S.band[1] ? ' wet' : '');
@@ -552,7 +569,7 @@ class TempRangeCard extends HTMLElement {
       ? this._humScale(rows.flatMap((x) => (x.h ? [x.h.mn, x.h.mx, x.h.now] : [])), band, c.humidity_scale_min, c.humidity_scale_max) : null;
 
     let html = rows.map(({ r, now, mn, mx, h, name }) => {
-      const bar = `<div class="bar">${T.ticks}${isHum ? bandDiv(T) : ''}${this._seg(T, stops, mn, mx)}${now !== null ? `<div class="dot" style="left:${T.pos(now)}%"></div>` : ''}</div>`;
+      const bar = `<div class="bar">${T.ticks}${isHum ? bandDiv(T) : ''}${this._seg(T, stops, mn, mx, r.color)}${now !== null ? `<div class="dot" style="left:${T.pos(now)}%"></div>` : ''}</div>`;
       let bars = bar, nowCell = now === null ? '–' : fmt(now) + suffix;
       if (H) {
         let hbar = '<div class="hbar none"></div>';
@@ -571,13 +588,13 @@ class TempRangeCard extends HTMLElement {
         + `<div class="mx">${fmt(mx)}</div><div class="now${isHum ? wetness(now, T) : ''}">${nowCell}</div></div>`;
     }).join('');
     // one type per card: other-type sensors still render, with a hint (sensors without a device_class are fine)
-    const other = rows.filter((x) => SENSOR_TYPES.includes(x.s?.attributes.device_class) && x.s.attributes.device_class !== this._kind);
+    const other = rows.filter((x) => x.s?.attributes.device_class && x.s.attributes.device_class !== this._kind);
     if (other.length) {
       html += `<div class="warn">${esc(other.map((x) => x.name).join(', '))}: not a ${this._kind} sensor. One sensor type per card (sensor_type).</div>`;
     }
     if (!rows.length) html = '<div class="warn">No sensors match include.</div>';
     if (c.show_scale && rows.length) {
-      html += `<div class="axis">${T.labels(isHum ? ' %' : '')}</div>`;
+      html += `<div class="axis">${T.labels(isHum || (!isTemp && unit === '%') ? ' %' : '')}</div>`;
       if (H) html += `<div class="axis haxis">${H.labels(' %')}</div>`;
     }
     this._rowsEl.classList.toggle('hum', !!H);
@@ -598,14 +615,14 @@ class TempRangeCard extends HTMLElement {
       + `${c.row_label === 'both' ? `<span>${esc(name)}</span>` : ''}</div>`;
   }
 
-  // row icon, else the room's icon, else the sensor's, else a thermometer
+  // row icon, else the room's icon, else the sensor's, else one for the card's type
   _icon(r) {
     if (r.icon) return r.icon;
     const h = this._hass;
     const e = h.entities?.[r.entity];
     const area = e?.area_id || (e?.device_id && h.devices?.[e.device_id]?.area_id);
     return (area && h.areas?.[area]?.icon) || e?.icon || h.states[r.entity]?.attributes.icon
-      || (this._kind === 'humidity' ? 'mdi:water-percent' : 'mdi:thermometer');
+      || (this._kind === 'humidity' ? 'mdi:water-percent' : PROFILES[this._kind]?.icon || (this._kind === 'temperature' ? 'mdi:thermometer' : 'mdi:gauge'));
   }
 
   // humidity scale: 30–70 % (comfort band ± 10), widened to the data in steps of 10 (20 when wide)
@@ -630,12 +647,14 @@ class TempRangeCard extends HTMLElement {
     };
   }
 
-  _seg(S, stops, mn, mx) {
+  // min–max segment, coloured by the stops along its length; without stops (types without a profile) the row colour
+  _seg(S, stops, mn, mx, color) {
     if (mn === null || mx === null) return '';
     let l = S.pos(mn), rr = S.pos(mx);
     if (rr - l < 2) { const m = (l + rr) / 2; l = m - 1; rr = m + 1; }
-    const grad = [0, 0.25, 0.5, 0.75, 1].map((f) => colorAt(stops, mn + (mx - mn) * f)).join(', ');
-    return `<div class="seg" style="left:${l}%;width:${rr - l}%;background:linear-gradient(to right, ${grad})"></div>`;
+    const bg = stops ? `linear-gradient(to right, ${[0, 0.25, 0.5, 0.75, 1].map((f) => colorAt(stops, mn + (mx - mn) * f)).join(', ')})`
+      : HEX.test(color) ? rgb(color) : 'var(--primary-color)';
+    return `<div class="seg" style="left:${l}%;width:${rr - l}%;background:${bg}"></div>`;
   }
 }
 
@@ -645,7 +664,7 @@ if (!window.customCards.some((c) => c.type === 'temp-range-card')) {
   window.customCards.push({
     type: 'temp-range-card',
     name: 'Temperature Range Card',
-    description: 'Temperature chart plus one min / now / max range bar per room on a shared scale, with optional humidity.',
+    description: 'Temperature chart plus one min / now / max range bar per room on a shared scale, with optional humidity. Also humidity, battery, CO2, PM2.5 and other sensors.',
     preview: true,
   });
 }

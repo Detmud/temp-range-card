@@ -4,6 +4,17 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 
 ## Unreleased
 
+### New
+- **Humidity cards.** A card whose sensors are humidity sensors shows humidity on the bars: 24 h range, the comfort band behind each bar, `%` and the % chart. The new option `sensor_type` (`temperature` or `humidity`) sets it; when unset, the first sensor's device class decides. One sensor type per card; a card mixing types shows a hint under the rows.
+- **Rows from areas, floors and labels.** `include` takes sensors the way an action's target does (`floor_id`, `area_id`, `label_id`, `device_id`, `entity_id`, plus `exclude`). Sensors that join an area or label later show up without editing the card. `entities` is optional when `include` is set.
+
+### Editor
+- New fields **Also include** (Home Assistant's target picker) and **Sensor type**. The sensor list offers temperature and humidity sensors.
+- **Decimals** has no fixed default in the form any more: empty is 1, on humidity cards 0.
+
+### Upgrading
+Nothing to change. A card whose first sensor is a humidity sensor now renders as a humidity card (before it used temperature colours and `°`).
+
 ## [0.5.1](https://github.com/mawmawmawm/temp-range-card/releases/tag/v0.5.1) - 2026-12-19
 
 ### Fixed

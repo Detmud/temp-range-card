@@ -1,0 +1,27 @@
+floor eg: sensor.kueche_temperature=Küche, sensor.moved_temperature=moved_temperature, sensor.trv_wohn_temperature=trv_wohn_temperature, sensor.wohn_temperature=wohn_temperature
+  expect: Küche by area name; Wohnzimmer has 3 sensors (device area, valve, entity area overrides device) -> sensor names; humidity not a row
+floor eg, exclude valve: sensor.kueche_temperature=Küche, sensor.moved_temperature=moved_temperature, sensor.wohn_temperature=wohn_temperature
+floor eg, exclude device: sensor.kueche_temperature=Küche, sensor.moved_temperature=moved_temperature, sensor.wohn_temperature=wohn_temperature
+label climate: sensor.bad_temperature=Bad, sensor.kueche_temperature=Küche, sensor.lonely_temperature=lonely_temperature
+  expect: kueche (own label), bad (device label; hidden + diagnostic left out), lonely (no area -> sensor name)
+label on areas (wet): sensor.bad_temperature=Bad, sensor.keller_temperature=Keller
+area buero: sensor.buero_temperature=Büro (expect buero only: moved sits in wohn, nostats has no state_class)
+device d2: sensor.bad_temperature=Bad
+entity_id (direct, kept even if hidden): sensor.bad_hidden_temperature=Bad, sensor.lonely_temperature=lonely_temperature
+union area + label: sensor.bad_temperature=Bad, sensor.keller_temperature=Keller, sensor.kueche_temperature=Küche, sensor.lonely_temperature=lonely_temperature
+entities + include, deduped: sensor.kueche_temperature=K, sensor.keller_temperature=keller_temperature, sensor.bad_temperature=Bad, sensor.lonely_temperature=lonely_temperature
+  colours: mdi:stove/rgb(0, 0, 0) mdi:stairs-down/rgb(235, 104, 52) mdi:thermometer/rgb(27, 175, 122) mdi:thermometer/rgb(237, 161, 0)
+  twin humidity for included rows: 
+  chart entities: sensor.kueche_temperature=K, sensor.keller_temperature, sensor.bad_temperature=Bad, sensor.lonely_temperature
+humidity card, floor ug + wet: sensor.keller_humidity=Keller
+nothing matches:  | warn: No sensors match include. | chart made: false (expect false)
+new sensor in area: sensor.buero_temperature=buero_temperature, sensor.buero2_temperature=buero2_temperature | chart rebuilt: true
+state change only: no rebuild: true | now: 25.0°
+no registry (old HA): sensor.lonely_temperature=lonely_temperature
+{"include":"eg"}: rejected -> include: areas, floors, labels, devices or entities, e.g. include: { floor_id: upstairs }
+{"include":["eg"]}: rejected -> include: areas, floors, labels, devices or entities, e.g. include: { floor_id: upstairs }
+{}: rejected -> entities: list at least one sensor, or set include
+{"entities":[]}: rejected -> entities: list at least one sensor, or set include
+{"entities":"sensor.a"}: rejected -> entities: list at least one sensor, or set include
+include only, empty entities ok: sensor.wohn_temperature=Wohnzimmer | twin: sensor.wohn_humidity (expect sensor.wohn_humidity)
+expect: union like an action target, hidden/diagnostic/no-statistics left out for areas/devices/labels, exclude works, entities first and once, area names unless shared, palette continues, rebuild only on registry change

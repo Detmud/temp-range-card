@@ -1,4 +1,4 @@
-fields: entities, title, icon, row_label, name_width, hours, decimals, frame, show_scale, scale_min, scale_max, show_chart, chart, min_y_axis, max_y_axis, fit_y_data, height, humidity, chart_mode, humidity_scale_min, humidity_scale_max, humidity_chart, min_y_axis, max_y_axis, fit_y_data
+fields: entities, include, sensor_type, title, icon, row_label, name_width, hours, decimals, frame, show_scale, scale_min, scale_max, show_chart, chart, min_y_axis, max_y_axis, fit_y_data, height, humidity, chart_mode, humidity_scale_min, humidity_scale_max, humidity_chart, min_y_axis, max_y_axis, fit_y_data
 objects: accepted
 chart:false: rejected -> The visual editor needs "show_chart: false" instead of "chart: false"
 chart:true + show_chart:false: accepted
@@ -6,4 +6,6 @@ plain ids: rejected -> The visual editor needs each sensor as "- entity: sensor.
 entity fields: entity, name, icon, color, humidity_entity, humidity, min_entity, max_entity | label_field entity
 stub: {"entities":[{"entity":"sensor.t"}]}
 labels: Card frame | undefined | helper: Empty: the chart picks its own. 4 section rows = 248 px.
-defaults: {"row_label":"name","hours":24,"decimals":1,"frame":true,"show_scale":true,"show_chart":true,"fit_y_data":true,"humidity":true,"chart_mode":"temperature","min_y_axis":30,"max_y_axis":70}
+defaults: {"row_label":"name","hours":24,"frame":true,"show_scale":true,"show_chart":true,"fit_y_data":true,"humidity":true,"chart_mode":"temperature","min_y_axis":30,"max_y_axis":70}
+v0.6 include selector: {"target":{"entity":[{"domain":"sensor","device_class":"temperature"},{"domain":"sensor","device_class":"humidity"}]}} | labels: Also include / Sensor type / Sensors
+include only: accepted

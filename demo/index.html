@@ -72,18 +72,19 @@
   const all = { ...R, ...O };
   const states = {}, stats = {};
   for (const [id, [name, v]] of Object.entries(all)) {
-    states[id] = { entity_id: id, state: String(v.at(-1)), attributes: { friendly_name: name, unit_of_measurement: '°C', device_class: 'temperature' } };
+    states[id] = { entity_id: id, state: String(v.at(-1)), attributes: { friendly_name: name, unit_of_measurement: '°C', device_class: 'temperature', state_class: 'measurement' } };
     stats[id] = { min: Math.min(...v), max: Math.max(...v) };
   }
   for (const [id, v] of Object.entries(RH)) {
     all[id] = [id, v];
-    states[id] = { entity_id: id, state: String(Math.round(v.at(-1))), attributes: { unit_of_measurement: '%', device_class: 'humidity' } };
+    states[id] = { entity_id: id, state: String(Math.round(v.at(-1))), attributes: { friendly_name: all[id.replace(/_humidity|_feuchte/, '')]?.[0], unit_of_measurement: '%', device_class: 'humidity', state_class: 'measurement' } };
     stats[id] = { min: Math.min(...v), max: Math.max(...v) };
   }
   // registry: each temperature sensor shares a device with its humidity sensor; the cellar has none (picked by hand)
   const entities = {}, devices = {}, areas = {};
   const AREA_ICON = { living_room: 'mdi:sofa', dining: 'mdi:silverware-fork-knife', kitchen: 'mdi:stove', office: 'mdi:chair-rolling', hall: 'mdi:door', bedroom: 'mdi:bed', kids: 'mdi:teddy-bear', outside: 'mdi:tree' };
-  for (const [a, icon] of Object.entries(AREA_ICON)) areas[a] = { area_id: a, name: a, icon };
+  const UPSTAIRS = ['office', 'bedroom', 'kids'];
+  for (const [a, icon] of Object.entries(AREA_ICON)) areas[a] = { area_id: a, name: all['sensor.' + a][0], icon, floor_id: UPSTAIRS.includes(a) ? 'upstairs' : a === 'outside' ? null : 'downstairs' };
   for (const id of Object.keys(all)) {
     const dev = id === 'sensor.cellar' || id === 'sensor.cellar_feuchte' ? null : 'dev_' + id.replace('_humidity', '');
     entities[id] = { entity_id: id, device_id: dev };
@@ -126,6 +127,8 @@
     outdoor: { title: 'Outside & cellar', icon: 'mdi:tree-outline', chart: { min_y_axis: -5, max_y_axis: 15 },
       entities: [{ entity: 'sensor.outside', color: '#2a78d6' }, { entity: 'sensor.cellar', color: '#eb6834', humidity_entity: 'sensor.cellar_feuchte', icon: 'mdi:stairs-down' }] },
     rowsonly: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: false, entities: Object.keys(R) },
+    humidity: { title: 'Humidity', icon: 'mdi:home-thermometer', entities: Object.keys(RH).filter((id) => id !== 'sensor.outside_humidity') },
+    upstairs: { title: 'Upstairs', icon: 'mdi:home-thermometer', chart: { min_y_axis: 18, max_y_axis: 24 }, include: { floor_id: 'upstairs' } },
   };
   if (params.get('section') === '1') {
     const st = document.getElementById('stack');

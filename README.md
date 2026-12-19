@@ -352,7 +352,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md). Bugs and ideas: [ope
 
 ## How it's built
 
-- **Small on purpose.** One file, `temp-range-card.js`, about 700 lines: no build step, no dependencies, not minified. What HACS installs is the file you can read here.
+- **Small on purpose.** One file, `temp-range-card.js`, about 800 lines including the German texts: no build step, no dependencies, not minified. What HACS installs is the file you can read here.
 - **Talks only to Home Assistant**, through the frontend's own connection: one websocket command for min and max, plus Home Assistant's own chart card. No other requests, no `eval`, no service calls. Details and how to report a problem: [SECURITY.md](SECURITY.md).
 - **Configs keep working.** Options are only added, never renamed or removed; `tests/compat.js` runs configs from every earlier version.
 - **Written with AI assistance** (Claude); the commits say so. The maintainer decides what goes in; every change runs the tests, and releases are tried on a real Home Assistant before they go final.

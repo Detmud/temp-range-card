@@ -118,7 +118,7 @@ Rows from areas, floors, labels or devices, so a new sensor shows up without edi
 | `sensor_type` | from the first sensor | `temperature`, `humidity`, `battery`, `carbon_dioxide` or `pm25`. Set it for sensors without a device class, or for a card of `include` rows only |
 | `row_label` | `name` | `name`, `icon` (the row's icon instead of the name; name on hover) or `both` |
 | `name_width` | `100`, with `icon` `24` | name column in px; cards with the same width line up |
-| `hours` | `24`, battery cards `720` (30 days) | window for min/max and the chart, up to a year; past 10 days the chart shows hourly, past 90 days daily statistics |
+| `hours` | `24`, battery cards `720` (30 days) | window for min/max and the chart, up to a year; past 10 days the chart draws daily, past 90 days weekly means |
 | `decimals` | `1`; humidity, battery, CO2 and PM2.5 cards `0` | |
 | `frame` | `true` | `false` drops the card's background, border and padding |
 
@@ -312,7 +312,7 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - **`include` misses a sensor.** It needs the card's sensor type and `state_class: measurement`, and is left out when hidden or diagnostic. Or list it under `entities`.
 - **"not a temperature sensor" under the rows.** The card mixes sensor types (e.g. temperature and humidity); use one card per type.
 - **A humidity sensor shows `°`.** It has no device class: set `sensor_type: humidity`.
-- **A long chart jitters** (e.g. a battery that reports noisy levels): `chart: { period: week }` (or `month`) draws weekly means. The bars keep the real min and max.
+- **A chart jitters** (e.g. a battery that reports noisy levels): `chart: { period: day }`, `week` or `month` draws daily, weekly or monthly means (long windows do this by themselves). The bars keep the real min and max.
 - **The visual editor says the config is not supported.** The sensors are listed as bare ids (`- sensor.x`); write them as `- entity: sensor.x`. Or the card has `chart: false` (still fine in YAML); the editor needs `show_chart: false`.
 
 ## How it works

@@ -139,6 +139,11 @@
         const ch = echarts.init(card.firstChild, null, { renderer: 'svg' });
         const vals = cfg.entities.flatMap((e) => all[e.entity][1]);
         const tt = TIMES[cfg.entities[0].entity] || times, long = tt !== times;
+        // like statistics-graph: one mean per period (hour/day/week) when the data is finer
+        const span = { hour: 36e5, day: 864e5, week: 6048e5, month: 2592e6 }[cfg.period] || 0;
+        const points = (id) => { const t = TIMES[id] || times, v = all[id][1]; if (!span || t[1] - t[0] >= span) return t.map((x, i) => [x, v[i]]);
+          const b = new Map(); t.forEach((x, i) => { const k = Math.floor(x / span); const a = b.get(k) || [x, 0, 0]; a[1] += v[i]; a[2] += 1; b.set(k, a); });
+          return [...b.values()].map(([x, s, n]) => [x, +(s / n).toFixed(1)]); };
         let lo = Math.floor(Math.min(...vals)), hi = Math.ceil(Math.max(...vals));
         if (hi > 200) hi = Math.ceil(hi / 500) * 500;
         if (cfg.min_y_axis != null && (cfg.fit_y_data === false || cfg.min_y_axis < lo)) lo = cfg.min_y_axis;
@@ -155,7 +160,7 @@
           yAxis: { type: 'value', min: lo, max: hi, name: states[cfg.entities[0].entity].attributes.unit_of_measurement, nameGap: 12, nameTextStyle: { align: 'right', fontSize: 11 },
             splitLine: { lineStyle: { color: css('--grid') } }, axisLabel: { fontSize: 11 } },
           series: cfg.entities.map((e) => ({ type: 'line', showSymbol: false, lineStyle: { width: 1.5 }, color: e.color,
-            data: (TIMES[e.entity] || times).map((t, i) => [t, all[e.entity][1][i]]) })),
+            data: points(e.entity) })),
         });
       });
       return card;

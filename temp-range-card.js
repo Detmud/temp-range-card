@@ -40,8 +40,8 @@ const colorAt = (stops, v) => {
 };
 // at most n ticks; 3- and 4-digit labels (battery, CO2) get 3 so they fit a narrow column
 const tickStep = (span, n = 6) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => span / s <= n) || 5000;
-// 5-minute statistics are kept for 10 days by default; longer windows read the hourly or daily ones
-const chartPeriod = (hours) => (hours <= 240 ? '5minute' : hours <= 2160 ? 'hour' : 'day');
+// 5-minute statistics are kept for 10 days by default; longer windows draw daily, past 90 days weekly means (smooth lines)
+const chartPeriod = (hours) => (hours <= 240 ? '5minute' : hours <= 2160 ? 'day' : 'week');
 const SENSOR_TYPES = ['temperature', 'humidity', ...Object.keys(PROFILES)];
 const list = (v) => (v == null ? [] : (Array.isArray(v) ? v : [v]).map(String));
 // What an action target reaches: entity_id directly; floor_id, area_id, device_id, label_id indirectly (labels on

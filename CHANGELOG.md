@@ -5,22 +5,24 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 ## Unreleased
 
 ### New
-- **Humidity cards.** A card whose sensors are humidity sensors shows humidity on the bars: 24 h range, the comfort band behind each bar, `%` and the % chart. The new option `sensor_type` (`temperature` or `humidity`) sets it; when unset, the first sensor's device class decides. One sensor type per card; a card mixing types shows a hint under the rows.
-- **Batteries, CO2, PM2.5 and other sensors.** Any sensor with `state_class: measurement` can fill a card; its device class sets the colours. Battery cards: 0–100 % scale, red below 15 %, amber to 30 %, a 30-day window. CO2 cards: scale from 400 ppm, amber from 1000, red from 2000. PM2.5 cards: amber from 15 µg/m³, red from 35. On these three the reading takes the bar colour once it leaves the grey, so a low battery stands out even when its range is a sliver. Other types (power, lux, …): bars in the row colour, values with their unit. `sensor_type` takes `battery`, `carbon_dioxide` and `pm25` too; `stops` works in the card's unit.
-- **Longer windows.** `hours` goes up to a year (8760); past 10 days the chart draws daily means, past 90 days weekly means, so long lines stay smooth. `chart: { period: hour }` turns the smoothing off.
-- **Rows from areas, floors and labels.** `include` takes sensors the way an action's target does (`floor_id`, `area_id`, `label_id`, `device_id`, `entity_id`, plus `exclude`). Sensors that join an area or label later show up without editing the card. `entities` is optional when `include` is set.
+- **Batteries, CO2, PM2.5 and other sensors.** The device class picks the colours:
+  - Battery: red below 15 %, amber below 30 %, 30-day window
+  - CO2: amber from 1000 ppm, red from 2000
+  - PM2.5: amber from 15 µg/m³, red from 35
+  - Anything else with statistics (power, lux, …): bars in the row colour
+- **Humidity cards:** humidity bars, comfort band and % chart.
+- **`sensor_type`:** `temperature`, `humidity`, `battery`, `carbon_dioxide` or `pm25`. Empty: from the first sensor.
+- **`include`:** rows from areas, floors, labels or devices, with `exclude`.
+- **`hours` up to a year.** Long charts are smoothed (daily past 10 days, weekly past 90); `chart: { period: hour }` turns that off.
 
 ### Editor
-- New fields **Also include** (Home Assistant's target picker) and **Sensor type**. The sensor lists offer all sensors.
-- The card picker lists the card as **Temperature Range Card (and more)**.
-- **Chart → Chart points** sets the chart's period; empty smooths long windows, Hour turns that off.
-- **Decimals** and **Window** have no fixed default in the form any more: empty is 1 decimal (0 on humidity, battery, CO2 and PM2.5 cards) and 24 h (30 days on battery cards).
-
-### Docs
-- README header: Temperature Range Card\*, and the gallery has a battery card and CO2 / PM2.5 cards.
+- New fields: Also include, Sensor type, Chart points.
+- Card picker name: Temperature Range Card (and more).
 
 ### Upgrading
-Nothing to change. A card whose first sensor is a humidity, battery, CO2 or other non-temperature sensor now renders as that type (before it used temperature colours and `°`). Scales wider than 60 get a tick every 20 instead of every 10; scales reaching 100 or more get at most 3 labels.
+- No config changes needed.
+- A card whose first sensor is not a temperature sensor now renders as that type.
+- Wide scales show fewer tick labels.
 
 ## [0.5.1](https://github.com/mawmawmawm/temp-range-card/releases/tag/v0.5.1) - 2026-12-19
 

@@ -9,7 +9,7 @@ const humStops = ([a, b]) => [[a - 10, '#d08a2e'], [a, '#898781'], [b, '#898781'
 // Other device classes: bar colours, fixed scale ends, default window, icon. Any device class without a profile
 // (power, lux, …) gets a plain bar in the row colour; temperature and humidity keep their own paths below.
 const PROFILES = {
-  battery: { stops: [[15, '#c62f2f'], [22, '#d08a2e'], [30, '#898781']], min: 0, max: 100, hours: 168, icon: 'mdi:battery' },
+  battery: { stops: [[15, '#c62f2f'], [22, '#d08a2e'], [30, '#898781']], min: 0, max: 100, hours: 720, icon: 'mdi:battery' },
   carbon_dioxide: { stops: [[1000, '#898781'], [1500, '#d08a2e'], [2000, '#c62f2f']], min: 400, icon: 'mdi:molecule-co2' },
   pm25: { stops: [[15, '#898781'], [25, '#d08a2e'], [35, '#c62f2f']], min: 0, icon: 'mdi:blur' },
 };
@@ -135,7 +135,7 @@ const FORM_HELPERS = {
   entities: 'Drag to reorder. Per sensor: name, icon, colour, humidity, optional min/max sensors.',
   include: 'Areas, floors, labels or devices: their sensors of the card\'s type are added after the list. Hidden and diagnostic sensors are left out.',
   sensor_type: 'Empty: from the first sensor. One type per card.',
-  hours: 'Empty: 24 h, on battery cards 7 days.',
+  hours: 'Empty: 24 h, on battery cards 30 days.',
   decimals: 'Empty: 1, on humidity, battery, CO2 and PM2.5 cards 0.',
   row_label: 'Icons leave the bars more room on a phone.',
   name_width: 'Empty: 100 px, 24 px with icons only.',
@@ -565,7 +565,7 @@ class TempRangeCard extends HTMLElement {
     }
     const bandDiv = (S) => `<div class="band" style="left:${S.pos(S.band[0])}%;width:${S.pos(S.band[1]) - S.pos(S.band[0])}%"></div>`;
     const wetness = (v, S) => (v === null ? '' : v < S.band[0] ? ' dry' : v > S.band[1] ? ' wet' : '');
-    // presets: the reading takes the bar colour once it leaves neutral grey (a battery's week-long range is a sliver)
+    // presets: the reading takes the bar colour once it leaves neutral grey (a battery's range can be a sliver)
     const tint = (v) => { const t = P && v !== null ? colorAt(stops, v) : null; return t && t !== rgb('#898781') ? ` style="color:${t}"` : ''; };
 
     const H = rows.some((x) => x.h)

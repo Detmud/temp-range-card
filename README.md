@@ -22,7 +22,7 @@ The same card works for humidity, batteries, CO2, PM2.5 and any other sensor wit
 - **Built-in chart.** Home Assistant's own `statistics-graph`, line colours matched to the row swatches, so the rows double as the legend.
 - **Humidity, optional.** A thin humidity bar under each temperature bar (24 h range, 40–60 % shaded) and the current humidity under the temperature. A °C / % switch flips the chart. The humidity sensor of the same device is picked up by itself; pick another per room, or turn it off.
 - **Humidity cards.** A card of humidity sensors shows humidity on the bars: 24 h range, comfort band, % chart.
-- **Batteries, CO2, PM2.5 and other sensors.** Same rows for any sensor with statistics: battery cards colour low levels and look back 7 days, CO2 and PM2.5 cards colour high readings; anything else (power, lux, …) gets bars in the row colour. One sensor type per card.
+- **Batteries, CO2, PM2.5 and other sensors.** Same rows for any sensor with statistics: battery cards colour low levels and look back 30 days, CO2 and PM2.5 cards colour high readings; anything else (power, lux, …) gets bars in the row colour. One sensor type per card.
 - **Rows from areas, floors and labels.** `include` picks sensors the way an action's target does; a new sensor in the room shows up by itself.
 - **Icons instead of names.** `row_label: icon` shows each room's icon in the row colour; on a phone the bars get about two thirds more room.
 - **Fits into sections.** `frame: false` drops the card's own box, `chart.height` matches the chart to a section's grid rows.
@@ -118,7 +118,7 @@ Rows from areas, floors, labels or devices, so a new sensor shows up without edi
 | `sensor_type` | from the first sensor | `temperature`, `humidity`, `battery`, `carbon_dioxide` or `pm25`. Set it for sensors without a device class, or for a card of `include` rows only |
 | `row_label` | `name` | `name`, `icon` (the row's icon instead of the name; name on hover) or `both` |
 | `name_width` | `100`, with `icon` `24` | name column in px; cards with the same width line up |
-| `hours` | `24`, battery cards `168` | window for min/max and the chart, up to a year; past 10 days the chart shows hourly, past 90 days daily statistics |
+| `hours` | `24`, battery cards `720` (30 days) | window for min/max and the chart, up to a year; past 10 days the chart shows hourly, past 90 days daily statistics |
 | `decimals` | `1`; humidity, battery, CO2 and PM2.5 cards `0` | |
 | `frame` | `true` | `false` drops the card's background, border and padding |
 
@@ -159,7 +159,7 @@ Any sensor with `state_class: measurement` works: Home Assistant keeps min/max s
 
 | `device_class` | bar colours | scale | window |
 |---|---|---|---|
-| `battery` | red below 15 %, amber to 30 %, grey above | 0–100 % | 7 days |
+| `battery` | red below 15 %, amber to 30 %, grey above | 0–100 % | 30 days |
 | `carbon_dioxide` | grey to 1000 ppm, amber at 1500, red from 2000 | from 400 ppm | 24 h |
 | `pm25` | grey to 15 µg/m³, amber at 25, red from 35 | from 0 | 24 h |
 | anything else (`power`, `illuminance`, `pressure`, `signal_strength`, `distance`, …) | the row colour | from the data | 24 h |

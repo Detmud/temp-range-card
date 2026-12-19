@@ -4,6 +4,8 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 
 ## Unreleased
 
+## [0.5.1](https://github.com/mawmawmawm/temp-range-card/releases/tag/v0.5.1) - 2026-12-19
+
 ### Fixed
 - `stops` is checked when the card loads: each entry must be `[temperature, '#hex colour']` (`#rgb`, `#rrggbb` or `#rrggbbaa`). Anything else shows a config error with an example, instead of bars without colour. An empty `stops` list no longer stops the card from drawing.
 - Colours from `stops` are no longer written into the page as given; the card only uses the colour values it computes from them.

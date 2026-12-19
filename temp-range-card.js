@@ -38,7 +38,7 @@ const colorAt = (stops, v) => {
   }
   return rgb(stops[stops.length - 1][1]);
 };
-// at most n ticks; 4-digit labels (CO2) get 3 so they don't overlap on a phone
+// at most n ticks; 3- and 4-digit labels (battery, CO2) get 3 so they fit a narrow column
 const tickStep = (span, n = 6) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => span / s <= n) || 5000;
 // 5-minute statistics are kept for 10 days by default; longer windows read the hourly or daily ones
 const chartPeriod = (hours) => (hours <= 240 ? '5minute' : hours <= 2160 ? 'hour' : 'day');
@@ -559,7 +559,7 @@ class TempRangeCard extends HTMLElement {
       const highs = rows.flatMap((x) => [x.mx, x.now]).filter((x) => x !== null);
       const lo = c.scale_min ?? P?.min ?? (lows.length ? Math.floor(Math.min(...lows)) : 0);
       const hi = c.scale_max ?? P?.max ?? Math.max(highs.length ? Math.ceil(Math.max(...highs)) : lo + 2, lo + 2);
-      T = this._scale(lo, hi, tickStep(hi - lo || 1, hi >= 1000 ? 3 : 6));
+      T = this._scale(lo, hi, tickStep(hi - lo || 1, hi >= 100 ? 3 : 6));
       stops = c.stops || (!isTemp ? P?.stops : unit === '°F' ? STOPS_C.map(([t, col]) => [t * 9 / 5 + 32, col]) : STOPS_C);
       suffix = !isTemp ? (unit ? ` ${unit}` : '') : unit === 'K' ? ' K' : '°';
     }

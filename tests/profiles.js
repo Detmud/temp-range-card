@@ -46,7 +46,7 @@ const window_ = () => ws.at(-1).rolling_window.duration.hours;
   console.log('  window', window_(), 'h | chart', chart());
 
   card = await mk({ entities: [{ entity: 'sensor.office_co2' }, { entity: 'sensor.kids_co2' }] });
-  console.log('CO2 up to 4296 ppm (3 ticks at most):\n  ' + show(card));
+  console.log('CO2 up to 4296 ppm (3 ticks at most, also battery):\n  ' + show(card));
 
   card = await mk({ entities: [{ entity: 'sensor.living_pm25' }] });
   console.log('PM2.5:\n  ' + show(card));

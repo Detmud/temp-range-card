@@ -14,6 +14,7 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 - **`sensor_type`:** `temperature`, `humidity`, `battery`, `carbon_dioxide` or `pm25`. Empty: from the first sensor.
 - **`include`:** rows from areas, floors, labels or devices, with `exclude`.
 - **Theme variables** `trc-dry-color`, `trc-wet-color`, `trc-dot-color`, `trc-dot-ring-color` (README → Theme). Defaults unchanged.
+- **`reading_position: start`** puts the current reading next to the name: name · reading · min · bar · max ([#4](https://github.com/mawmawmawm/temp-range-card/issues/4)). Default `end`, as before.
 - **`hours` up to a year.** Long charts are smoothed (daily past 10 days, weekly past 90); `chart: { period: hour }` turns that off.
 
 ### Fixed
@@ -26,7 +27,7 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 - Numbers typed in YAML that the card cannot use fall back to the default instead of breaking it: `decimals` outside 0–20, `hours` of 0 or less, text in `hours`, `decimals` or the scale options. A huge `scale_max` no longer draws millions of ticks.
 
 ### Editor
-- New fields: Also include, Sensor type, Chart points.
+- New fields: Also include, Sensor type, Current reading, Chart points.
 - Card picker name: Temperature Range Card (and more).
 
 ### Docs

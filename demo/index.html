@@ -200,6 +200,7 @@
     for (const k of Object.keys(cards)) cards[k] = { ...cards[k], title: undefined, icon: undefined, frame: params.get('frame') !== 'false' ? undefined : false, chart: cards[k].chart && { ...cards[k].chart, height: 248 } };
   }
   if (params.get('labels')) for (const k of Object.keys(cards)) cards[k] = { ...cards[k], row_label: params.get('labels') };
+  if (params.get('reading')) for (const k of Object.keys(cards)) cards[k] = { ...cards[k], reading_position: params.get('reading') }; // &reading=start
   if (params.get('humidity') === 'false') for (const k of Object.keys(cards)) cards[k] = { ...cards[k], humidity: false };
   if (params.get('width')) document.body.style.width = params.get('width') + 'px';
   for (const k of (params.get('cards') || 'indoor').split(',')) {

@@ -14,6 +14,7 @@ const PROFILES = {
   pm25: { stops: [[15, '#898781'], [25, '#d08a2e'], [35, '#c62f2f']], min: 0, icon: 'mdi:blur' },
 };
 const REFRESH_MS = 300000;
+const RETRY_MS = 30000; // after a failed statistics request
 const CHART_DEFAULTS = { chart_type: 'line', period: '5minute', stat_types: ['mean'], hide_legend: true };
 
 const num = (s) => { const x = s ? parseFloat(s.state) : NaN; return Number.isFinite(x) ? x : null; };
@@ -25,6 +26,9 @@ const hexRgb = (h) => {
 };
 const rgb = (h) => `rgb(${hexRgb(h).join(',')})`;
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+// colours written into inline CSS: hex, names, rgb()/hsl() with numbers, var(--x); anything else (url(), ;, …) is dropped
+const cssColor = (c) => (typeof c === 'string' && (HEX.test(c) || /^[a-z]{3,30}$/i.test(c) || /^(rgb|hsl)a?\([\d\s.,%/]+\)$/i.test(c)
+  || /^var\(--[\w-]+\)$/.test(c)) ? c : 'var(--secondary-text-color)');
 const validStops = (s) => Array.isArray(s) && s.length > 0 && s.every((p) => Array.isArray(p)
   && ['number', 'string'].includes(typeof p[0]) && String(p[0]).trim() !== '' && Number.isFinite(Number(p[0])) && HEX.test(p[1]));
 const colorAt = (stops, v) => {
@@ -39,6 +43,7 @@ const colorAt = (stops, v) => {
   return rgb(stops[stops.length - 1][1]);
 };
 // at most n ticks; 3- and 4-digit labels (battery, CO2) get 3 so they fit a narrow column
+const MAX_TICKS = 50; // per scale, whatever the config says
 const tickStep = (span, n = 6) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].find((s) => span / s <= n)
   || (span / 5000 <= n ? 5000 : 10 ** Math.ceil(Math.log10(span / n))); // huge scale_max: still at most n ticks
 // 5-minute statistics are kept for 10 days by default; longer windows draw daily, past 90 days weekly means (smooth lines)
@@ -417,6 +422,7 @@ class TempRangeCard extends HTMLElement {
     this._config.chartOn = config.chart !== false && config.show_chart !== false;
     this._token += 1;
     this._stats = {};
+    this._fails = 0;
     this._fetchedAt = 0;
     this._resolvedFor = null;
     this._modeKey = 'temp-range-card:mode:' + (config.title || '') + ':' + this._explicit.map((r) => r.entity).join(',')
@@ -444,10 +450,12 @@ class TempRangeCard extends HTMLElement {
 
   connectedCallback() {
     this._timer = setInterval(() => this._update(false), 60000);
+    if (this._resize && this._rowsEl) this._resize.observe(this._rowsEl);
   }
 
   disconnectedCallback() {
     clearInterval(this._timer);
+    this._resize?.disconnect();
   }
 
   getCardSize() {
@@ -659,10 +667,10 @@ class TempRangeCard extends HTMLElement {
     const token = this._token;
     const hours = this._hours();
     try {
-      const ids = [
+      const ids = [...new Set([
         ...this._rows.filter((r) => !(r.min_entity && r.max_entity)).map((r) => r.entity),
         ...this._rows.map((r) => r.hum).filter(Boolean),
-      ].filter((id) => this._hass.states[id]);
+      ])].filter((id) => this._hass.states[id]);
       const res = await Promise.all(ids.map((id) => {
         const unit = this._hass.states[id].attributes.unit_of_measurement;
         const msg = { type: 'recorder/statistic_during_period', statistic_id: id, types: ['min', 'max'], rolling_window: { duration: { hours } } };
@@ -670,7 +678,9 @@ class TempRangeCard extends HTMLElement {
         return this._hass.callWS(msg).catch(() => null);
       }));
       if (token !== this._token) return;
-      ids.forEach((id, i) => { this._stats[id] = res[i]; });
+      ids.forEach((id, i) => { if (res[i] || !(id in this._stats)) this._stats[id] = res[i]; });
+      this._fails = res.some((x) => !x) ? (this._fails || 0) + 1 : 0;
+      if (this._fails) this._fetchedAt = Date.now() - REFRESH_MS + Math.min(REFRESH_MS, RETRY_MS * 2 ** (this._fails - 1));
       this._loaded = true;
       this._rowsEl.classList.remove('loading');
       this._render();
@@ -794,9 +804,9 @@ class TempRangeCard extends HTMLElement {
     const c = this._config;
     const a11y = `role="button" tabindex="0" data-focus="r:${esc(r.entity)}" aria-label="${esc(say)}"`;
     if (c.row_label !== 'icon' && c.row_label !== 'both') {
-      return `<div class="name" ${a11y} title="${esc(name)}">${c.chartOn ? `<span class="sw" style="background:${esc(r.color)}"></span>` : ''}${esc(name)}</div>`;
+      return `<div class="name" ${a11y} title="${esc(name)}">${c.chartOn ? `<span class="sw" style="background:${esc(cssColor(r.color))}"></span>` : ''}${esc(name)}</div>`;
     }
-    return `<div class="name ic" ${a11y} title="${esc(name)}"><ha-icon icon="${esc(this._icon(r))}" style="color:${esc(r.color)}"></ha-icon>`
+    return `<div class="name ic" ${a11y} title="${esc(name)}"><ha-icon icon="${esc(this._icon(r))}" style="color:${esc(cssColor(r.color))}"></ha-icon>`
       + `${c.row_label === 'both' ? `<span>${esc(name)}</span>` : ''}</div>`;
   }
 
@@ -823,8 +833,13 @@ class TempRangeCard extends HTMLElement {
   _scale(lo, hi, step) {
     const span = hi - lo || 1;
     const pos = (v) => Math.max(0, Math.min(100, ((v - lo) / span) * 100));
+    if (!(step > 0) || Math.abs(span) / step > MAX_TICKS) step = tickStep(Math.abs(span));
     const marks = [];
-    for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) marks.push(+t.toFixed(6));
+    for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && marks.length < MAX_TICKS; t += step) {
+      const m = +t.toFixed(6);
+      if (m === marks[marks.length - 1]) break; // numbers too large for the step to move them
+      marks.push(m);
+    }
     return {
       pos,
       ticks: marks.map((t) => `<div class="tick" style="left:${pos(t)}%"></div>`).join(''),

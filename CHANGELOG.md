@@ -22,9 +22,13 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 - Keyboard: Tab reaches each row (and its humidity reading), Enter or Space opens the sensor; screen readers read the row's name, reading, min and max. The °C / % switch shows a focus ring.
 - Texts in German when Home Assistant is set to German: the card's notes, the visual editor, config errors and the card picker. Other languages stay English.
 - Narrow cards: readings no longer wrap (`2,526` / `ppm`), and scale labels that would overlap are left out.
+- A failed min/max request keeps the last values instead of emptying the bars, and is retried after 30 s (then 1, 2, 4 and 5 min) instead of 5 min.
+- A sensor listed twice, or a humidity sensor shared by several rows, is requested once per refresh.
+- `color` values that are not a colour (hex, name, `rgb()`/`hsl()`, `var(--…)`) are no longer written into the page; the swatch or icon turns grey.
+- The card releases its size watcher when it leaves the page (switching dashboards).
 - Units and device classes from sensors are no longer written into the page as given (beta.1 showed the unit of non-temperature sensors unescaped).
 - A sensor whose device class matches a built-in JavaScript name (`constructor`, …) no longer stops the card from drawing.
-- Numbers typed in YAML that the card cannot use fall back to the default instead of breaking it: `decimals` outside 0–20, `hours` of 0 or less, text in `hours`, `decimals` or the scale options. A huge `scale_max` no longer draws millions of ticks.
+- Numbers typed in YAML that the card cannot use fall back to the default instead of breaking it: `decimals` outside 0–20, `hours` of 0 or less, text in `hours`, `decimals` or the scale options. Extreme scale values (`scale_min`/`scale_max`, `humidity_scale_min`/`humidity_scale_max`, numbers like `1e20`) can no longer freeze the dashboard: a scale has at most 50 ticks.
 
 ### Editor
 - New fields: Also include, Sensor type, Current reading, Chart points.

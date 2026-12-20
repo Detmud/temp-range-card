@@ -1,0 +1,31 @@
+humidity card, humidity_scale_min -1e9   | max ticks per bar: 2 | fast: true
+humidity row, humidity_scale_min -1e9    | max ticks per bar: 6 | fast: true
+scale_min = scale_max = 1e20             | max ticks per bar: 1 | fast: true
+scale 1e20 .. 1e20 + 1e6                 | max ticks per bar: 2 | fast: true
+scale -1e300 .. 1e300                    | max ticks per bar: 3 | fast: true
+requests: sensor.a, sensor.b, sensor.h
+first fetch   | min: 18.0 18.0 | next in 300 s
+failure 1     | min: 18.0 18.0 | next in 30 s
+failure 2     | min: 18.0 18.0 | next in 60 s
+failure 3     | min: 18.0 18.0 | next in 120 s
+failure 4     | min: 18.0 18.0 | next in 240 s
+failure 5     | min: 18.0 18.0 | next in 300 s
+failure 6     | min: 18.0 18.0 | next in 300 s
+back again    | min: 18.0 18.0 | next in 300 s
+fails from the start | min: – | rows shown: true
+name "#2a78d6"                                                   | background:#2a78d6
+icon "#2a78d6"                                                   | color:#2a78d6
+name "red"                                                       | background:red
+icon "red"                                                       | color:red
+name "rgb(10, 20, 30)"                                           | background:rgb(10, 20, 30)
+icon "rgb(10, 20, 30)"                                           | color:rgb(10, 20, 30)
+name "var(--accent-color)"                                       | background:var(--accent-color)
+icon "var(--accent-color)"                                       | color:var(--accent-color)
+name "red;background:url(https://example.invalid/x.png)"         | background:var(--secondary-text-color)
+icon "red;background:url(https://example.invalid/x.png)"         | color:var(--secondary-text-color)
+name "url(https://example.invalid/x.png)"                        | background:var(--secondary-text-color)
+icon "url(https://example.invalid/x.png)"                        | color:var(--secondary-text-color)
+name "expression(alert(1))"                                      | background:var(--secondary-text-color)
+icon "expression(alert(1))"                                      | color:var(--secondary-text-color)
+ResizeObserver | disconnect on removal: 1 | observe again on return: 1
+expect: at most 50 ticks per bar and fast; requests sensor.a, sensor.b, sensor.h once each; failures keep 18.0 18.0 and retry after 30, 60, 120, 240, 300, 300 s, success -> 300 s; failing from the start shows rows without min; hex, names, rgb() and var() kept, url(), ; and expression() -> var(--secondary-text-color); observer 1 / 1

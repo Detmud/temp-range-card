@@ -32,3 +32,4 @@ Text that comes from sensors or the config (names, units, device classes, ids, i
 |---|---|---|
 | v0.5.0 and earlier | colours from `stops` written into the page unescaped (config only) | v0.5.1 |
 | v0.7.0-beta.1 | sensor units and device classes written into the page unescaped | next release after v0.7.0-beta.1 |
+| v0.7.0-beta.1 | row `color` written into inline CSS unchecked, could load an outside URL (config only) | next release after v0.7.0-beta.1 |

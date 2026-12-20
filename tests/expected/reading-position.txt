@@ -1,0 +1,9 @@
+undefined humidity=true: rows.rows.hum | name mn bars mx now | now "21.4°55 %"
+undefined humidity=false: rows.rows | name mn bar mx now | now "21.4°"
+end humidity=true: rows.rows.hum | name mn bars mx now | now "21.4°55 %"
+end humidity=false: rows.rows | name mn bar mx now | now "21.4°"
+start humidity=true: rows.rows.hum.start | name now mn bars mx | now "21.4°55 %"
+start humidity=false: rows.rows.start | name now mn bar mx | now "21.4°"
+bogus humidity=true: rows.rows.hum | name mn bars mx now | now "21.4°55 %"
+bogus humidity=false: rows.rows | name mn bar mx now | now "21.4°"
+editor: Current reading | default end | end=At the end, start=Next to the name | Next to the name: name and current reading first, then min, bar, max.

@@ -104,6 +104,8 @@ const FORM_SCHEMA = [
       { value: 'name', label: 'Name' }, { value: 'icon', label: 'Icon' }, { value: 'both', label: 'Icon and name' }] } } },
     { name: 'name_width', selector: num_box({ min: 16, max: 300, unit_of_measurement: 'px' }) },
   ] },
+  { name: 'reading_position', default: 'end', selector: { select: { mode: 'dropdown', options: [
+    { value: 'end', label: 'At the end' }, { value: 'start', label: 'Next to the name' }] } } },
   { type: 'grid', name: '', schema: [
     { name: 'hours', selector: num_box({ min: 1, max: 8760, unit_of_measurement: 'h' }) },
     { name: 'decimals', selector: num_box({ min: 0, max: 2 }) },
@@ -147,6 +149,7 @@ const FORM_SCHEMA = [
 ];
 const FORM_LABELS = {
   entities: 'Sensors', include: 'Also include', sensor_type: 'Sensor type', title: 'Title', icon: 'Title icon', row_label: 'Rows show', name_width: 'Name column',
+  reading_position: 'Current reading',
   hours: 'Window', decimals: 'Decimals', frame: 'Card frame',
   show_scale: 'Scale row', scale_min: 'Scale min', scale_max: 'Scale max',
   show_chart: 'Chart', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height', period: 'Chart points',
@@ -160,6 +163,7 @@ const FORM_HELPERS = {
   decimals: "Empty: the sensor's display precision, else 1 (0 on humidity, battery, CO2 and PM2.5 cards).",
   row_label: 'Icons leave the bars more room on a phone.',
   name_width: 'Empty: 100 px, 24 px with icons only.',
+  reading_position: 'Next to the name: name and current reading first, then min, bar, max.',
   frame: 'Turn off inside a section that has its own background.',
   scale_min: 'Empty: from the data.',
   show_chart: 'Off: rows only, without the colour swatches.',
@@ -197,7 +201,7 @@ const I18N = {
   de: {
     labels: {
       entities: 'Sensoren', include: 'Zusätzlich einbeziehen', sensor_type: 'Sensortyp', title: 'Titel', icon: 'Titelsymbol', row_label: 'Zeilen zeigen',
-      name_width: 'Namensspalte', hours: 'Zeitraum', decimals: 'Nachkommastellen', frame: 'Kartenrahmen',
+      name_width: 'Namensspalte', reading_position: 'Aktueller Wert', hours: 'Zeitraum', decimals: 'Nachkommastellen', frame: 'Kartenrahmen',
       show_scale: 'Skalenzeile', scale_min: 'Skala min', scale_max: 'Skala max',
       show_chart: 'Diagramm', min_y_axis: 'Diagramm min', max_y_axis: 'Diagramm max', fit_y_data: 'An Daten anpassen', height: 'Diagrammhöhe', period: 'Diagrammpunkte',
       humidity: 'Luftfeuchtigkeit', chart_mode: 'Diagramm startet mit', humidity_scale_min: 'Feuchteskala min', humidity_scale_max: 'Feuchteskala max',
@@ -210,6 +214,7 @@ const I18N = {
       decimals: 'Leer: die Anzeigegenauigkeit des Sensors, sonst 1 (0 bei Luftfeuchtigkeit, Batterie, CO2 und PM2.5).',
       row_label: 'Symbole lassen den Balken auf dem Handy mehr Platz.',
       name_width: 'Leer: 100 px, 24 px nur mit Symbolen.',
+      reading_position: 'Neben dem Namen: Name und aktueller Wert zuerst, dann Min, Balken, Max.',
       frame: 'Ausschalten in einem Abschnitt mit eigenem Hintergrund.',
       scale_min: 'Leer: aus den Daten.',
       show_chart: 'Aus: nur Zeilen, ohne Farbmarken.',
@@ -227,7 +232,7 @@ const I18N = {
       max_entity: ['Max-Sensor', 'Optional: Maximum von diesem Sensor statt aus der Statistik.'],
     },
     options: {
-      temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit', battery: 'Batterie', name: 'Name', icon: 'Symbol', both: 'Symbol und Name',
+      temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit', battery: 'Batterie', name: 'Name', icon: 'Symbol', both: 'Symbol und Name', end: 'Am Ende', start: 'Neben dem Namen',
       '5minute': '5 Minuten', hour: 'Stunde', day: 'Tag', week: 'Woche', month: 'Monat',
     },
     titles: { Scale: 'Skala', Chart: 'Diagramm', Humidity: 'Luftfeuchtigkeit' },
@@ -325,6 +330,9 @@ const STYLE = `
   .hnow.wet, .now.wet { color: var(--trc-wet-color, #3987e5); }
   .warn { grid-column: 1 / -1; font-size: 12px; color: var(--secondary-text-color); }
   .axis.haxis { margin-top: -10px; }
+  .rows.start { grid-template-columns: var(--trc-name-width, 100px) minmax(6ch, auto) minmax(4ch, auto) minmax(48px, 1fr) minmax(4ch, auto); }
+  .rows.start .axis { grid-column: 4; }
+  .rows.start .now { padding-right: 4px; }
   ha-card.frameless { background: none; border: none; box-shadow: none; border-radius: 0; padding: 0 0 4px; }
   .frameless .header, .frameless .chart { padding-left: 0; padding-right: 0; }
   .frameless .chart { padding-top: 0; }
@@ -735,6 +743,7 @@ class TempRangeCard extends HTMLElement {
     const H = rows.some((x) => x.h)
       ? this._humScale(rows.flatMap((x) => (x.h ? [x.h.mn, x.h.mx, x.h.now] : [])), band, c.humidity_scale_min, c.humidity_scale_max) : null;
 
+    const start = c.reading_position === 'start';
     let html = rows.map(({ r, now, mn, mx, h, name }) => {
       const bar = `<div class="bar">${T.ticks}${isHum ? bandDiv(T) : ''}${this._seg(T, stops, mn, mx, r.color)}${now !== null ? `<div class="dot" style="left:${T.pos(now)}%"></div>` : ''}</div>`;
       let bars = bar, nowCell = now === null ? '–' : fmt(now, r.entity) + esc(suffix);
@@ -750,10 +759,11 @@ class TempRangeCard extends HTMLElement {
         bars = `<div class="bars">${bar}${hbar}</div>`;
       }
       const say = T_('row', { name, now: now === null ? '–' : fmt(now, r.entity) + suffix, min: fmt(mn, r.entity), max: fmt(mx, r.entity) });
+      const nowDiv = `<div class="now${isHum ? wetness(now, T) : ''}"${tint(now)}>${nowCell}</div>`;
       return `<div class="row" data-entity="${esc(r.entity)}">`
-        + this._label(r, name, say)
+        + this._label(r, name, say) + (start ? nowDiv : '')
         + `<div class="mn">${fmt(mn, r.entity)}</div>${bars}`
-        + `<div class="mx">${fmt(mx, r.entity)}</div><div class="now${isHum ? wetness(now, T) : ''}"${tint(now)}>${nowCell}</div></div>`;
+        + `<div class="mx">${fmt(mx, r.entity)}</div>${start ? '' : nowDiv}</div>`;
     }).join('');
     // one type per card: other-type sensors still render, with a hint (sensors without a device_class are fine)
     const other = rows.filter((x) => x.s?.attributes.device_class && x.s.attributes.device_class !== this._kind);
@@ -766,6 +776,7 @@ class TempRangeCard extends HTMLElement {
       if (H) html += `<div class="axis haxis">${H.labels(' %', tickFmt)}</div>`;
     }
     this._rowsEl.classList.toggle('hum', !!H);
+    this._rowsEl.classList.toggle('start', start);
     this._modeEl.classList.toggle('on', !!(c.chartOn && H));
     this._modeEl.querySelector('[data-mode="temp"]').textContent = unit && unit !== '%' ? unit : '°C';
     this._modeEl.setAttribute('aria-label', T_('chart'));

@@ -1,4 +1,4 @@
-<p align="center"><img src="art/header.png" alt="Temperature Range Card*" width="880"></p>
+<p align="center"><img src="art/hero.png" alt="Temperature Range Card*, a Home Assistant dashboard card. *And humidity, batteries, CO2, PM2.5 and most other sensors. Min, max and now on one scale; no helpers: long-term statistics; rows from areas, floors and labels; windows up to a year, smooth charts. Shown: an indoor temperature card and a battery card with invented demo data" width="880"></p>
 
 Every room's last 24 hours on one scale: a temperature chart, and per room a min–max bar with the current reading. Humidity rides along where the sensor has it.
 

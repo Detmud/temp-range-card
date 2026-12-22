@@ -36,7 +36,7 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 
 ### Docs
 - `SECURITY.md`: how to report a problem privately, what the card reads and stores, and what it never does (no outside requests, no `eval`, no service calls).
-- README: How it's built.
+- README: How it's built, new header image.
 
 ### Upgrading
 - No config changes needed.

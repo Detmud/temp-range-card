@@ -139,14 +139,43 @@
     entities[id] = { entity_id: id, device_id: dev };
     if (dev) devices[dev] = { id: dev, area_id: dev.replace('dev_sensor.', '') };
   }
+  // &heating=1: a thermostat (climate entity) on each indoor sensor's device; hvac_action from the room's own curve:
+  // heating below its setpoint, with 0.1 °C hysteresis (invented, like all demo data)
+  const SETPOINT = { living_room: 20.5, dining: 20.3, kitchen: 20.6, office: 19.5, hall: 21.4, bedroom: 19.4, kids: 19.75 };
+  const HEAT = {};
+  for (const [room, sp] of Object.entries(SETPOINT)) {
+    const id = 'climate.' + room, v = all['sensor.' + room][1], rows = [];
+    let on = null;
+    v.forEach((x, i) => {
+      const next = on ? x < sp + 0.1 : x < sp - 0.1;
+      if (next !== on) { on = next; rows.push({ s: 'heat', a: { hvac_action: on ? 'heating' : 'idle' }, i }); }
+    });
+    HEAT[id] = rows;
+    states[id] = { entity_id: id, state: 'heat', attributes: { friendly_name: all['sensor.' + room][0], hvac_action: on ? 'heating' : 'idle' } };
+    entities[id] = { entity_id: id, device_id: 'dev_sensor.' + room };
+  }
+  const historyNow = (ids) => Object.fromEntries(ids.map((id) => [id, (HEAT[id] || []).map(({ i, ...r }) => ({ ...r, lu: times[i] / 1000 }))]));
+  // the card reads the last 24 h before Date.now(); with the strip on, the demo clock stops at the end of its data
+  if (params.get('heating') === '1') Date.now = () => end;
 
   // stand-in for HA's statistics-graph (ECharts)
   window.loadCardHelpers = async () => ({
     createCardElement(cfg) {
+      // same nesting as HA (card > statistics-chart > ha-chart-base with .chart), so the heating strip can align to the axis
+      const host = document.createElement('div');
+      host.style.cssText = 'display:block;height:' + (cfg.grid_options && cfg.grid_options.rows ? '100%' : 'auto');
       const card = document.createElement('ha-card');
-      card.innerHTML = '<div style="height:' + (cfg.grid_options && cfg.grid_options.rows ? 'calc(100% - 2px)' : '230px') + '"></div>';
+      host.attachShadow({ mode: 'open' }).appendChild(card);
+      const sc = document.createElement('statistics-chart');
+      sc.style.cssText = 'display:block;height:' + (cfg.grid_options && cfg.grid_options.rows ? 'calc(100% - 2px)' : '230px');
+      card.appendChild(sc);
+      const base = document.createElement('ha-chart-base');
+      base.style.cssText = 'display:block;height:100%';
+      sc.attachShadow({ mode: 'open' }).appendChild(base);
+      base.innerHTML = '<div style="height:100%"></div>';
       requestAnimationFrame(() => {
-        const ch = echarts.init(card.firstChild, null, { renderer: 'svg' });
+        const ch = echarts.init(base.firstChild, null, { renderer: 'svg' });
+        base.chart = ch;
         const vals = cfg.entities.flatMap((e) => all[e.entity][1]);
         const tt = TIMES[cfg.entities[0].entity] || times, long = tt !== times;
         // like statistics-graph: one mean per period (hour/day/week) when the data is finer
@@ -173,13 +202,13 @@
             data: points(e.entity) })),
         });
       });
-      return card;
+      return host;
     },
   });
 
   const lang = params.get('lang') || 'en'; // &lang=de: German texts and number format
   document.documentElement.lang = lang;
-  const hass = { states, entities, devices, areas, language: lang, locale: { language: lang, number_format: 'language' }, callWS: async (m) => stats[m.statistic_id] };
+  const hass = { states, entities, devices, areas, language: lang, locale: { language: lang, number_format: 'language' }, callWS: async (m) => (m.type === 'history/history_during_period' ? historyNow(m.entity_ids) : stats[m.statistic_id]) };
   const cards = {
     indoor: { title: 'Indoor', icon: 'mdi:home-thermometer', chart: { min_y_axis: 18, max_y_axis: 24 }, entities: Object.keys(R) },
     outdoor: { title: 'Outside & cellar', icon: 'mdi:tree-outline', chart: { min_y_axis: -5, max_y_axis: 15 },
@@ -201,6 +230,7 @@
   }
   if (params.get('labels')) for (const k of Object.keys(cards)) cards[k] = { ...cards[k], row_label: params.get('labels') };
   if (params.get('reading')) for (const k of Object.keys(cards)) cards[k] = { ...cards[k], reading_position: params.get('reading') }; // &reading=start
+  if (params.get('heating') === '1') for (const k of Object.keys(cards)) cards[k] = { ...cards[k], heating: true }; // &heating=1
   if (params.get('humidity') === 'false') for (const k of Object.keys(cards)) cards[k] = { ...cards[k], humidity: false };
   if (params.get('width')) document.body.style.width = params.get('width') + 'px';
   for (const k of (params.get('cards') || 'indoor').split(',')) {

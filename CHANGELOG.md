@@ -4,6 +4,15 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 
 ## Unreleased
 
+### New
+- **Heating strip** (`heating: true`): a thin lane under each row, in the row colour, marking when the room's climate entity was heating (`hvac_action`), on the chart's time axis, with the hours in the window. The climate entity is found on the sensor's device or as the only one in the room; `climate_entity` sets it per row.
+
+### Editor
+- New fields: Heating strip (Chart), Climate entity (per sensor).
+
+### Docs
+- README: heating strip example with screenshot (demo: `&heating=1`); `SECURITY.md`: the history request it makes.
+
 ## [0.7.0](https://github.com/mawmawmawm/temp-range-card/releases/tag/v0.7.0) - 2026-12-22
 
 ### New

@@ -17,4 +17,4 @@ chart_mode humidity without humidity rows: temp (expect temp) | switch: false
 stub: {"entities":[{"entity":"sensor.bad_temperature","name":"Bad"},{"entity":"sensor.kueche_temperature","name":"Küche"},{"entity":"sensor.wohn_temperature","name":"Wohnzimmer"}]}
   expect: Bad, Küche (first sensor of the area), Wohnzimmer (via device); no lonely (no area), no diagnostic
 stub without registry: {"entities":[{"entity":"sensor.wohn_temperature"},{"entity":"sensor.kueche_temperature"},{"entity":"sensor.bad_temperature"}]}
-labels: Rows show | Chart starts on | row fields: entity,name,icon,color,humidity_entity,humidity,min_entity,max_entity
+labels: Rows show | Chart starts on | row fields: entity,name,icon,color,humidity_entity,humidity,min_entity,max_entity,climate_entity

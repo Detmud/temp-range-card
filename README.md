@@ -23,6 +23,7 @@ Every room's last 24 hours on one scale: a temperature chart, and per room a min
 - **Built-in chart.** Home Assistant's own `statistics-graph`, line colours matched to the row swatches, so the rows double as the legend.
 - **Humidity, optional.** A thin humidity bar under each temperature bar (24 h range, 40–60 % shaded) and the current humidity under the temperature. A °C / % switch flips the chart. The humidity sensor of the same device is picked up by itself; pick another per room, or turn it off.
 - **Humidity cards.** A card of humidity sensors shows humidity on the bars: 24 h range, comfort band, % chart.
+- **Heating strip, optional.** `heating: true` adds a thin lane under each room showing when its thermostat was heating, on the chart's time axis.
 - **Rows from areas, floors and labels.** `include` picks sensors the way an action's target does; a new sensor in the room shows up by itself.
 - **Icons instead of names.** `row_label: icon` shows each room's icon in the row colour; on a phone the bars get about two thirds more room.
 - **Fits into sections.** `frame: false` drops the card's own box, `chart.height` matches the chart to a section's grid rows.
@@ -103,6 +104,7 @@ Every option is optional except `entities`, and the visual editor offers the sam
 | `humidity_entity` | humidity sensor on the same device | pick another one, e.g. a better sensor in the room |
 | `humidity` | `true` | `false`: no humidity for this row |
 | `min_entity`, `max_entity` | – | take min and max from these sensors instead of the statistics |
+| `climate_entity` | climate entity on the same device, else the only one in the room | climate entity for the [heating strip](#chart) |
 
 ### Include
 
@@ -143,6 +145,7 @@ Default `stops` (°C): `[[14, '#1c5cab'], [17, '#3987e5'], [19, '#898781'], [21,
 | option | default | |
 |---|---|---|
 | `show_chart` | `true` | `false` hides the chart, and with it the colour swatches (they are its legend). Icons keep their colour. `chart: false` does the same in YAML |
+| `heating` | `false` | `true`: a thin lane under each row, in the row colour, marking when the row's climate entity was heating (`hvac_action`), on the chart's time axis; hours in the window on the left. Temperature cards with a chart; rows without a climate entity get no lane |
 | `chart` | – | options for Home Assistant's [`statistics-graph`](https://www.home-assistant.io/dashboards/statistics-graph/): `min_y_axis`, `max_y_axis`, `fit_y_data`, `period`, `chart_type`, …, plus `height` (px or CSS length; default: the chart picks its own) |
 
 ### Humidity
@@ -309,6 +312,21 @@ entities:
     max_entity: sensor.floor_heating_max_today
 ```
 
+### Heating strip
+
+When did each room call for heat? A thin lane under each row, on the chart's time axis, so a dip in the chart and the heat that answered it line up. Climate entities on the sensor's device or alone in its room are found by themselves; set `climate_entity` for the others.
+
+<img src="screenshot-heating.png" width="412" alt="Indoor card with a heating lane under each room, the hours of heat at the start of each lane (invented demo data)">
+
+```yaml
+type: custom:temp-range-card
+heating: true
+entities:
+  - entity: sensor.living_room_temperature
+  - entity: sensor.bedroom_temperature
+    climate_entity: climate.bedroom
+```
+
 ### Fahrenheit, own colours
 
 ```yaml
@@ -345,6 +363,7 @@ stops: [[60, '#1c5cab'], [66, '#898781'], [72, '#898781'], [80, '#c62f2f']]
 - The °C / % choice is stored in the browser's local storage per card (title + sensors); `chart_mode` only sets the start.
 - A new card from the card picker gets one temperature sensor per area (up to 8, named after the area), else the first three.
 - Rows redraw only when their own sensors change; until the first min/max arrive they stay hidden, so the scale doesn't jump.
+- Heating strip: the `hvac_action` attribute of each row's climate entity (`heating` or `preheating` count), from the websocket command `history/history_during_period` over `hours`, refreshed every 5 minutes and extended by the live state. Climate entity lookup: `climate_entity`, else a climate entity on the temperature sensor's device, else the only one in its area (hidden ones are skipped). The lanes take their start and end from the chart's time axis; where the chart's internals are not reachable, they keep a fixed inset.
 - The chart is Home Assistant's `statistics-graph`, created through the card helpers; `chart.height` switches it to fixed-height mode. The % chart is a second one, built on the first switch and kept.
 
 ## Changes and feedback
@@ -354,7 +373,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md). Bugs and ideas: [ope
 ## How it's built
 
 - **Small on purpose.** One file, `temp-range-card.js`, about 800 lines including the German texts: no build step, no dependencies, not minified. What HACS installs is the file you can read here.
-- **Talks only to Home Assistant**, through the frontend's own connection: one websocket command for min and max, plus Home Assistant's own chart card. No other requests, no `eval`, no service calls. Details and how to report a problem: [SECURITY.md](SECURITY.md).
+- **Talks only to Home Assistant**, through the frontend's own connection: one websocket command for min and max (with `heating: true` a second one for the heating history), plus Home Assistant's own chart card. No other requests, no `eval`, no service calls. Details and how to report a problem: [SECURITY.md](SECURITY.md).
 - **Configs keep working.** Options are only added, never renamed or removed; `tests/compat.js` runs configs from every earlier version.
 - **Written with AI assistance** (Claude); the commits say so. The maintainer decides what goes in; every change runs the tests, and releases are tried on a real Home Assistant before they go final.
 - `tests/run.sh`: jsdom checks of the card logic (see `tests/README.md`).

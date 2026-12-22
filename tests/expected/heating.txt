@@ -1,0 +1,20 @@
+default: history requests 0 | lanes 0
+climate: ["climate.kitchen","climate.kids_room",null,"climate.office",null]
+  expect: ["climate.kitchen","climate.kids_room",null,"climate.office",null] (device, only one in area, two in area, explicit, hidden)
+request: {"type":"history/history_during_period","start_time":"24 h ago","entity_ids":["climate.kitchen","climate.kids_room","climate.office"],"include_start_time_state":true,"significant_changes_only":false,"minimal_response":false,"no_attributes":false}
+  climate.kitchen    | hrs 1.0 h  rgb(15, 139, 141)  | segs 92+4.2 | Kitchen: heating 1.0 h in the last 24 h
+  climate.kids_room  | hrs 1.0 h  rgb(235, 104, 52)  | segs 0+2.1 98+2.1 | Kids: heating 1.0 h in the last 24 h
+  climate.office     | hrs 0.0 h  rgb(237, 161, 0)   | segs - | Office: heating 0.0 h in the last 24 h
+  expect: kitchen 1.0 h at 92+4.2; kids 1.0 h at 0+2.1 and 98+2 (last one live, to now, rounded to the minute); office 0.0 h, no segment
+placement: sensor.kitchen_temperature (last), sensor.kids_temperature (last), sensor.office_temperature (last)
+  expect: each lane last in its own row: kitchen, kids, office
+fallback inset: x0 40.0px x1 392.0px (expect 40.0px, 392.0px)
+echarts: x0 40.0px x1 380.0px | finished hook 1 (expect 40.0px, 380.0px, 1)
+broken chart internals -> inset: 40.0px 392.0px
+more-info: climate.kids_room
+live idle -> kids 1.0 h | requests so far 3 (no new request within 5 min)
+show_chart:false -> lanes 0
+humidity card -> lanes 0 | new requests 1
+no climate found -> lanes 0 | new requests 1
+history fails -> filled lanes 0 of 3 | retry in 30 s (expect 30)
+de: 1,0 h | Kitchen: 1,0 h geheizt in den letzten 24 h

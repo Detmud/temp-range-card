@@ -15,6 +15,7 @@ const PROFILES = {
 };
 const REFRESH_MS = 300000;
 const RETRY_MS = 30000; // after a failed statistics request
+const HEAT_ACTIONS = ['heating', 'preheating']; // hvac_action values the heating strip marks
 const CHART_DEFAULTS = { chart_type: 'line', period: '5minute', stat_types: ['mean'], hide_legend: true };
 
 const num = (s) => { const x = s ? parseFloat(s.state) : NaN; return Number.isFinite(x) ? x : null; };
@@ -97,6 +98,7 @@ const FORM_SCHEMA = [
       humidity: { label: 'Show humidity', default: true, selector: { boolean: {} } },
       min_entity: { label: 'Min sensor', description: 'Optional: min from this sensor instead of the statistics.', selector: { entity: { filter: { domain: 'sensor' } } } },
       max_entity: { label: 'Max sensor', description: 'Optional: max from this sensor instead of the statistics.', selector: { entity: { filter: { domain: 'sensor' } } } },
+      climate_entity: { label: 'Climate entity', description: 'For the heating strip. Empty: the climate entity of the same device, else the only one in the room.', selector: { entity: { filter: { domain: 'climate' } } } },
     },
   } } },
   { name: 'include', selector: { target: { entity: SENSOR_FILTER } } },
@@ -125,6 +127,7 @@ const FORM_SCHEMA = [
   ] },
   { type: 'expandable', name: '', title: 'Chart', schema: [
     { name: 'show_chart', default: true, selector: { boolean: {} } },
+    { name: 'heating', default: false, selector: { boolean: {} } },
     { type: 'grid', name: 'chart', schema: [
       { name: 'min_y_axis', selector: num_box({ step: 'any' }) },
       { name: 'max_y_axis', selector: num_box({ step: 'any' }) },
@@ -157,7 +160,7 @@ const FORM_LABELS = {
   reading_position: 'Current reading',
   hours: 'Window', decimals: 'Decimals', frame: 'Card frame',
   show_scale: 'Scale row', scale_min: 'Scale min', scale_max: 'Scale max',
-  show_chart: 'Chart', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height', period: 'Chart points',
+  show_chart: 'Chart', heating: 'Heating strip', min_y_axis: 'Chart min', max_y_axis: 'Chart max', fit_y_data: 'Extend to fit data', height: 'Chart height', period: 'Chart points',
   humidity: 'Humidity', chart_mode: 'Chart starts on', humidity_scale_min: 'Humidity scale min', humidity_scale_max: 'Humidity scale max',
 };
 const FORM_HELPERS = {
@@ -172,6 +175,7 @@ const FORM_HELPERS = {
   frame: 'Turn off inside a section that has its own background.',
   scale_min: 'Empty: from the data.',
   show_chart: 'Off: rows only, without the colour swatches.',
+  heating: "A thin lane under each row: when the row's climate entity was heating (hvac_action), on the chart's time axis.",
   height: 'Empty: the chart picks its own. 4 section rows = 248 px.',
   period: 'Empty: smoothed by the window (5 minutes, past 10 days daily, past 90 days weekly means). Hour: no smoothing on long windows.',
   humidity: 'Temperature cards: humidity bar under each temperature bar, and a °C / % switch on the chart.',
@@ -192,6 +196,7 @@ const I18N = {
       humidity: 'Humidity',
       row: '{name}: {now}, min {min}, max {max}',
       chart: 'Chart',
+      heat: '{name}: heating {h} in the last {hours} h',
       err_include: 'include: areas, floors, labels, devices or entities, e.g. include: { floor_id: upstairs }',
       err_entities: 'entities: list at least one sensor, or set include',
       err_sensor_type: 'sensor_type: one of {list}',
@@ -208,7 +213,7 @@ const I18N = {
       entities: 'Sensoren', include: 'Zusätzlich einbeziehen', sensor_type: 'Sensortyp', title: 'Titel', icon: 'Titelsymbol', row_label: 'Zeilen zeigen',
       name_width: 'Namensspalte', reading_position: 'Aktueller Wert', hours: 'Zeitraum', decimals: 'Nachkommastellen', frame: 'Kartenrahmen',
       show_scale: 'Skalenzeile', scale_min: 'Skala min', scale_max: 'Skala max',
-      show_chart: 'Diagramm', min_y_axis: 'Diagramm min', max_y_axis: 'Diagramm max', fit_y_data: 'An Daten anpassen', height: 'Diagrammhöhe', period: 'Diagrammpunkte',
+      show_chart: 'Diagramm', heating: 'Heizstreifen', min_y_axis: 'Diagramm min', max_y_axis: 'Diagramm max', fit_y_data: 'An Daten anpassen', height: 'Diagrammhöhe', period: 'Diagrammpunkte',
       humidity: 'Luftfeuchtigkeit', chart_mode: 'Diagramm startet mit', humidity_scale_min: 'Feuchteskala min', humidity_scale_max: 'Feuchteskala max',
     },
     helpers: {
@@ -223,6 +228,7 @@ const I18N = {
       frame: 'Ausschalten in einem Abschnitt mit eigenem Hintergrund.',
       scale_min: 'Leer: aus den Daten.',
       show_chart: 'Aus: nur Zeilen, ohne Farbmarken.',
+      heating: 'Eine dünne Spur unter jeder Zeile: wann das Klima-Gerät der Zeile geheizt hat (hvac_action), auf der Zeitachse des Diagramms.',
       height: 'Leer: das Diagramm wählt selbst. 4 Abschnittszeilen = 248 px.',
       period: 'Leer: geglättet nach Zeitraum (5 Minuten, ab 10 Tagen Tages-, ab 90 Tagen Wochenmittel). Stunde: keine Glättung bei langen Zeiträumen.',
       humidity: 'Temperatur-Karten: Feuchtebalken unter jedem Temperaturbalken und ein °C / %-Schalter am Diagramm.',
@@ -235,6 +241,7 @@ const I18N = {
       humidity_entity: ['Feuchtesensor', 'Leer: der Feuchtesensor desselben Geräts.'], humidity: ['Luftfeuchtigkeit zeigen'],
       min_entity: ['Min-Sensor', 'Optional: Minimum von diesem Sensor statt aus der Statistik.'],
       max_entity: ['Max-Sensor', 'Optional: Maximum von diesem Sensor statt aus der Statistik.'],
+      climate_entity: ['Klima-Entität', 'Für den Heizstreifen. Leer: die Klima-Entität desselben Geräts, sonst die einzige im Raum.'],
     },
     options: {
       temperature: 'Temperatur', humidity: 'Luftfeuchtigkeit', battery: 'Batterie', name: 'Name', icon: 'Symbol', both: 'Symbol und Name', end: 'Am Ende', start: 'Neben dem Namen',
@@ -248,6 +255,7 @@ const I18N = {
       humidity: 'Luftfeuchtigkeit',
       row: '{name}: {now}, Min. {min}, Max. {max}',
       chart: 'Diagramm',
+      heat: '{name}: {h} geheizt in den letzten {hours} h',
       err_include: 'include: Bereiche, Etagen, Labels, Geräte oder Entitäten, z. B. include: { floor_id: upstairs }',
       err_entities: 'entities: mindestens einen Sensor angeben oder include setzen',
       err_sensor_type: 'sensor_type: einer von {list}',
@@ -342,6 +350,14 @@ const STYLE = `
   .frameless .header, .frameless .chart { padding-left: 0; padding-right: 0; }
   .frameless .chart { padding-top: 0; }
   .frameless .chartbox > .mode { top: 8px; right: 8px; }
+  .lane { grid-column: 1 / -1; position: relative; top: -8px; height: 4px; margin-bottom: -4px; cursor: pointer; }
+  .rows.hum .lane { top: -6px; }
+  .lane:empty { cursor: default; }
+  .lane .track { position: absolute; top: 0; bottom: 0; left: var(--trc-x0, 40px); width: calc(var(--trc-x1, 100%) - var(--trc-x0, 40px));
+    border-radius: 2px; background: var(--secondary-background-color); }
+  .lane .on { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: 2px; }
+  .lane .hrs { position: absolute; right: calc(100% - var(--trc-x0, 40px) + 6px); top: 50%; transform: translateY(-50%);
+    font-size: 10px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 `;
 
 class TempRangeCard extends HTMLElement {
@@ -479,7 +495,10 @@ class TempRangeCard extends HTMLElement {
     this._rowsEl = this.shadowRoot.querySelector('.rows');
     this._modeEl = this.shadowRoot.querySelector('.mode');
     this._resize?.disconnect();
-    if (window.ResizeObserver) (this._resize = new ResizeObserver(() => this._thinAxis())).observe(this._rowsEl);
+    if (window.ResizeObserver) {
+      this._resize = new ResizeObserver(() => { this._thinAxis(); this._alignHeat(); });
+      this._resize.observe(this._rowsEl);
+    }
     this._modeEl.addEventListener('click', (ev) => {
       const m = ev.composedPath().find((n) => n.dataset?.mode)?.dataset.mode;
       if (m) this._setMode(m);
@@ -511,7 +530,10 @@ class TempRangeCard extends HTMLElement {
   // Rows changed which sensors they read (config or humidity lookup): start data and charts afresh.
   _resetData() {
     this._token += 1;
-    this._ids = this._rows.flatMap((r) => [r.entity, r.min_entity, r.max_entity, r.hum]).filter(Boolean);
+    this._ids = this._rows.flatMap((r) => [r.entity, r.min_entity, r.max_entity, r.hum, r.climate]).filter(Boolean);
+    this._heat = {};
+    this._heatAt = 0;
+    this._heatFails = 0;
     this._needsStats = this._rows.some((r) => !(r.min_entity && r.max_entity) || r.hum);
     this._fetchedAt = 0;
     this._loaded = !this._needsStats;
@@ -534,7 +556,7 @@ class TempRangeCard extends HTMLElement {
     this._resolvedFor = key;
     const kind = c.sensor_type || key[3] || 'temperature';
     const ents = hass.entities || {}, devs = hass.devices || {}, areas = hass.areas || {};
-    const rows = this._explicit.map((r) => ({ ...r, hum: null }));
+    const rows = this._explicit.map((r) => ({ ...r, hum: null, climate: null }));
     if (c.include != null && hass.entities) {
       const seen = new Set(rows.map((r) => r.entity));
       const ex = c.include.exclude ? targetEntities(hass, c.include.exclude) : { direct: [], indirect: [] };
@@ -552,7 +574,7 @@ class TempRangeCard extends HTMLElement {
       found.forEach((id) => { const a = area(id)?.area_id; if (a) perArea[a] = (perArea[a] || 0) + 1; });
       found.forEach((id) => {
         const a = area(id);
-        rows.push({ entity: id, ...(a && perArea[a.area_id] === 1 ? { name: a.name } : {}), color: PALETTE[rows.length % PALETTE.length], hum: null });
+        rows.push({ entity: id, ...(a && perArea[a.area_id] === 1 ? { name: a.name } : {}), color: PALETTE[rows.length % PALETTE.length], hum: null, climate: null });
       });
     }
     if (kind === 'temperature' && c.humidity !== false) {
@@ -575,7 +597,26 @@ class TempRangeCard extends HTMLElement {
         r.hum = (found.find((e) => e.entity_id === twin) || found.find((e) => !e.hidden && !e.entity_category) || found[0])?.entity_id || null;
       });
     }
-    const sig = (k, rs) => k + JSON.stringify(rs.map((r) => [r.entity, r.hum, r.name, r.color]));
+    // heating strip: the row's climate_entity, else a climate entity on the sensor's device, else the only one in its area
+    if (kind === 'temperature' && c.heating === true) {
+      let byDevice = null, byArea = null;
+      rows.forEach((r) => {
+        if (r.climate_entity) { r.climate = String(r.climate_entity); return; }
+        if (!byDevice) {
+          byDevice = {}; byArea = {};
+          for (const e of Object.values(ents)) {
+            if (!e.entity_id?.startsWith('climate.') || e.hidden) continue;
+            if (e.device_id) (byDevice[e.device_id] = byDevice[e.device_id] || []).push(e.entity_id);
+            const a = e.area_id || devs[e.device_id]?.area_id;
+            if (a) (byArea[a] = byArea[a] || []).push(e.entity_id);
+          }
+        }
+        const e = ents[r.entity];
+        const a = e?.area_id || devs[e?.device_id]?.area_id;
+        r.climate = (e?.device_id && byDevice[e.device_id]?.[0]) || (a && byArea[a]?.length === 1 ? byArea[a][0] : null);
+      });
+    }
+    const sig = (k, rs) => k + JSON.stringify(rs.map((r) => [r.entity, r.hum, r.name, r.color, r.climate]));
     if (sig(kind, rows) === sig(this._kind, this._rows)) return;
     this._kind = kind;
     this._rows = rows;
@@ -594,6 +635,7 @@ class TempRangeCard extends HTMLElement {
     if (this._hass && !this._charts[mode] && !this._chartPending[mode]) this._makeChart(mode);
     else if (this._charts[mode]) this._charts[mode].hass = this._hass;
     this._syncMode();
+    this._alignHeat();
   }
 
   _syncMode() {
@@ -654,6 +696,7 @@ class TempRangeCard extends HTMLElement {
   _update(force) {
     if (!this._hass || !this._config) return;
     if (this._needsStats && Date.now() - this._fetchedAt > REFRESH_MS) this._fetch();
+    if (this._heatOn() && Date.now() - this._heatAt > REFRESH_MS) this._fetchHeat();
     const seen = this._ids.map((id) => this._hass.states[id]);
     const changed = !this._seen || seen.some((s, i) => s !== this._seen[i]);
     this._seen = seen;
@@ -688,6 +731,105 @@ class TempRangeCard extends HTMLElement {
       this._fetching = false;
       if (token !== this._token) this._update(true);
     }
+  }
+
+  _heatOn() {
+    return this._config.heating === true && this._config.chartOn && this._kind === 'temperature' && this._rows.some((r) => r.climate);
+  }
+
+  // hvac_action history of the rows' climate entities over the window: [time ms, heating?] per change
+  async _fetchHeat() {
+    if (this._heatFetching) return;
+    this._heatAt = Date.now();
+    const ids = [...new Set(this._rows.map((r) => r.climate).filter((id) => id && this._hass.states[id]))];
+    if (!ids.length) return;
+    this._heatFetching = true;
+    const token = this._token;
+    try {
+      const res = await this._hass.callWS({
+        type: 'history/history_during_period', start_time: new Date(Date.now() - this._hours() * 3600000).toISOString(),
+        entity_ids: ids, include_start_time_state: true, significant_changes_only: false, minimal_response: false, no_attributes: false,
+      });
+      if (token !== this._token) return;
+      for (const id of ids) {
+        let last;
+        this._heat[id] = (Array.isArray(res?.[id]) ? res[id] : []).map((x) => {
+          if (x?.a && 'hvac_action' in x.a) last = x.a.hvac_action;
+          return [Number(x?.lu) * 1000, HEAT_ACTIONS.includes(last)];
+        }).filter((p) => Number.isFinite(p[0]));
+      }
+      this._heatFails = 0;
+    } catch (e) {
+      this._heatFails = (this._heatFails || 0) + 1;
+      this._heatAt = Date.now() - REFRESH_MS + Math.min(REFRESH_MS, RETRY_MS * 2 ** (this._heatFails - 1));
+    } finally {
+      this._heatFetching = false;
+    }
+    if (token === this._token) this._renderHeat();
+  }
+
+  // fills the lane under each row with a climate entity: the stretches it was heating, live state included
+  _renderHeat() {
+    if (!this._rowsEl || !this._hass) return;
+    const lanes = [...this._rowsEl.querySelectorAll('.lane')];
+    if (!lanes.length) return;
+    const byClimate = new Map(this._rows.filter((r) => r.climate).map((r) => [r.climate, r]));
+    const now = Math.floor(Date.now() / 60000) * 60000, hours = this._hours(), t0 = now - hours * 3600000, span = now - t0;
+    const loc = this._hass.locale || { language: this._hass.language }, lang = this._hass.language || loc.language;
+    for (const lane of lanes) {
+      const r = byClimate.get(lane.dataset.entity);
+      const hist = r && this._heat[r.climate];
+      let html = '', say = ''; // no history yet (or it failed): the lane keeps its space but stays empty
+      if (hist) {
+        const pts = [...hist, [now, HEAT_ACTIONS.includes(this._hass.states[r.climate]?.attributes.hvac_action)]];
+        const segs = [];
+        let sum = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          if (!pts[i][1]) continue;
+          const a = Math.max(pts[i][0], t0), b = Math.min(pts[i + 1][0], now);
+          if (b <= a) continue;
+          sum += b - a;
+          if (segs.length && a - segs[segs.length - 1][1] < 1000) segs[segs.length - 1][1] = b;
+          else segs.push([a, b]);
+        }
+        const color = esc(cssColor(r.color));
+        const name = r.name || this._hass.states[r.entity]?.attributes.friendly_name || r.entity;
+        const h = formatNum(sum / 3600000, loc, 1) + ' h';
+        say = tx(lang, 'text', 'heat', { name, h, hours: formatNum(hours, loc) });
+        html = `<span class="hrs" style="color:${color}">${h}</span><div class="track">`
+          + segs.map(([a, b]) => `<div class="on" style="left:${((a - t0) / span * 100).toFixed(3)}%;width:${((b - a) / span * 100).toFixed(3)}%;background:${color}"></div>`).join('')
+          + '</div>';
+      }
+      if (lane._html !== html) { lane._html = html; lane.innerHTML = html; }
+      if (say) { lane.setAttribute('aria-label', say); lane.setAttribute('title', say); lane.removeAttribute('aria-hidden'); }
+      else lane.setAttribute('aria-hidden', 'true');
+    }
+    this._alignHeat();
+  }
+
+  // Lanes start and end where the chart's time axis does. The chart is Home Assistant's statistics-graph (ECharts); its
+  // pixel positions come from the ECharts instance inside it. If that is not reachable (other frontend version), the
+  // lanes keep a fixed inset that roughly matches the chart's plot area.
+  _alignHeat() {
+    const lane = this._rowsEl?.querySelector('.lane');
+    if (!lane) return;
+    const box = lane.getBoundingClientRect();
+    if (!box.width) return;
+    let x0 = 40, x1 = box.width - 8;
+    try {
+      const base = this._charts[this._mode]?.shadowRoot?.querySelector('statistics-chart')?.shadowRoot?.querySelector('ha-chart-base');
+      const ec = base?.chart || base?._chart;
+      if (ec?.convertToPixel && ec.getDom) {
+        const now = Date.now(), d = ec.getDom().getBoundingClientRect();
+        const a = ec.convertToPixel({ xAxisIndex: 0 }, now - this._hours() * 3600000), b = ec.convertToPixel({ xAxisIndex: 0 }, now);
+        if (Number.isFinite(a) && Number.isFinite(b) && b > a) { x0 = d.left - box.left + a; x1 = d.left - box.left + b; }
+        if (!this._heatHooked) this._heatHooked = new WeakSet();
+        if (!this._heatHooked.has(ec)) { this._heatHooked.add(ec); ec.on?.('finished', () => this._alignHeat()); }
+      }
+    } catch (e) { /* keep the inset */ }
+    const v0 = `${Math.max(0, x0).toFixed(1)}px`, v1 = `${Math.min(box.width, x1).toFixed(1)}px`;
+    if (this._rowsEl.style.getPropertyValue('--trc-x0') !== v0) this._rowsEl.style.setProperty('--trc-x0', v0);
+    if (this._rowsEl.style.getPropertyValue('--trc-x1') !== v1) this._rowsEl.style.setProperty('--trc-x1', v1);
   }
 
   // live value plus the stats min/max, widened by the live value
@@ -754,6 +896,7 @@ class TempRangeCard extends HTMLElement {
       ? this._humScale(rows.flatMap((x) => (x.h ? [x.h.mn, x.h.mx, x.h.now] : [])), band, c.humidity_scale_min, c.humidity_scale_max) : null;
 
     const start = c.reading_position === 'start';
+    const heat = this._heatOn(); // heating strip: an empty lane under each row with a climate entity, filled by _renderHeat
     let html = rows.map(({ r, now, mn, mx, h, name }) => {
       const bar = `<div class="bar">${T.ticks}${isHum ? bandDiv(T) : ''}${this._seg(T, stops, mn, mx, r.color)}${now !== null ? `<div class="dot" style="left:${T.pos(now)}%"></div>` : ''}</div>`;
       let bars = bar, nowCell = now === null ? '–' : fmt(now, r.entity) + esc(suffix);
@@ -773,7 +916,8 @@ class TempRangeCard extends HTMLElement {
       return `<div class="row" data-entity="${esc(r.entity)}">`
         + this._label(r, name, say) + (start ? nowDiv : '')
         + `<div class="mn">${fmt(mn, r.entity)}</div>${bars}`
-        + `<div class="mx">${fmt(mx, r.entity)}</div>${start ? '' : nowDiv}</div>`;
+        + `<div class="mx">${fmt(mx, r.entity)}</div>${start ? '' : nowDiv}`
+        + (heat && r.climate ? `<div class="lane" data-entity="${esc(r.climate)}" role="img"></div>` : '') + '</div>';
     }).join('');
     // one type per card: other-type sensors still render, with a hint (sensors without a device_class are fine)
     const other = rows.filter((x) => x.s?.attributes.device_class && x.s.attributes.device_class !== this._kind);
@@ -797,6 +941,7 @@ class TempRangeCard extends HTMLElement {
       this._thinAxis();
       if (focus) [...this._rowsEl.querySelectorAll('[data-focus]')].find((el) => el.dataset.focus === focus)?.focus();
     }
+    this._renderHeat();
   }
 
   // the label cell is the row's keyboard target: Tab reaches it, Enter or Space opens the sensor (aria-label = the whole row)

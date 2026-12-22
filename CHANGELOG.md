@@ -4,6 +4,8 @@ All notable changes to the Temperature Range Card. Versions follow [semantic ver
 
 ## Unreleased
 
+## [0.7.0](https://github.com/mawmawmawm/temp-range-card/releases/tag/v0.7.0) - 2026-12-22
+
 ### New
 - **Batteries, CO2, PM2.5 and other sensors.** The device class picks the colours:
   - Battery: red below 15 %, amber below 30 %, 30-day window
